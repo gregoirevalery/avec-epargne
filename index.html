@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A.V.E.C — Épargne & Crédit Villageois</title>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #faf7f2; font-family: system-ui, sans-serif; }
+    input, select, textarea { font-family: inherit; }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-thumb { background: #e8e0d0; border-radius: 3px; }
+  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    // Stockage local simple (remplace window.storage)
+    const storage = {
+      get: (key) => { try { const v = localStorage.getItem(key); return v ? { value: v } : null; } catch(e) { return null; } },
+      set: (key, val) => { try { localStorage.setItem(key, val); } catch(e) {} }
+    };
+
+
+
+/* ═══════════════════════════════════════════════════════════════
+   CONSTANTES DU RÈGLEMENT A.V.E.C
+═══════════════════════════════════════════════════════════════ */
+const AMENDE_ABSENCE = 200;          // FCFA par absence
+const TAUX_INTERET_CREDIT = 0.10;    // 10% par mois
+const COTISATION_SOLIDARITE = 100;   // FCFA par membre par réunion
+const MIN_COTISATION = 1000;
+const MAX_COTISATION = 25000;
+
+/* ═══════════════════════════════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════════════════════════════ */
+const uid = () => Math.random().toString(36).slice(2, 9);
+const today = () => new Date().toISOString().slice(0, 10);
+const fmtF = (n) =>
+  new Intl.NumberFormat("fr-FR").format(Math.round(n || 0)) + " F";
+const fmtD = (d) =>
+  d ? new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }) : "—";
+// Calcule les mois d'un crédit, plafonné à décembre de l'année du crédit
+// car selon le règlement A.V.E.C, les crédits sont remboursés dans l'année.
+const moisDiff = (debut, fin) => {
+  const d = new Date(debut);
+  // Crédit remboursé → intérêts figés jusqu'à la date de remboursement réelle
+  // Crédit en cours  → intérêts projetés jusqu'à décembre de l'année du crédit
+  const finAnneeCredit = new Date(d.getFullYear(), 11, 1); // décembre
+  const f = fin ? new Date(fin) : finAnneeCredit;
+  const finEffective = f < finAnneeCredit ? f : finAnneeCredit;
+  return Math.max(1, (finEffective.getFullYear() - d.getFullYear()) * 12 + finEffective.getMonth() - d.getMonth());
+};
+
+/* ═══════════════════════════════════════════════════════════════
+   DONNÉES INITIALES
+═══════════════════════════════════════════════════════════════ */
+const MEMBRES_INIT = [
+  { id: "m1", nom: "Amadou Kouyaté", telephone: "77 111 22 33", dateAdhesion: "2025-01-06", actif: true, role: "president" },
+  { id: "m2", nom: "Mariama Balde", telephone: "78 222 33 44", dateAdhesion: "2025-01-06", actif: true, role: "secretaire" },
+  { id: "m3", nom: "Ibrahima Diallo", telephone: "76 333 44 55", dateAdhesion: "2025-01-06", actif: true, role: "tresorier" },
+  { id: "m4", nom: "Fatoumata Sow", telephone: "70 444 55 66", dateAdhesion: "2025-01-06", actif: true, role: "membre" },
+  { id: "m5", nom: "Ousmane Barry", telephone: "77 555 66 77", dateAdhesion: "2025-01-06", actif: true, role: "membre" },
+];
+
+const REUNIONS_INIT = [
+  {
+    id: "r1", numero: 1, date: "2025-01-06", lieu: "Domicile Amadou",
+    presences: { m1: true, m2: true, m3: true, m4: true, m5: false },
+    cotisations: { m1: 5000, m2: 3000, m3: 5000, m4: 2000, m5: 0 },
+    solidarite: { m1: true, m2: true, m3: true, m4: true, m5: false },
+    notes: "1ère réunion de l'année.",
+  },
+  {
+    id: "r2", numero: 2, date: "2025-01-13", lieu: "Domicile Mariama",
+    presences: { m1: true, m2: true, m3: false, m4: true, m5: true },
+    cotisations: { m1: 5000, m2: 3000, m3: 0, m4: 2000, m5: 1000 },
+    solidarite: { m1: true, m2: true, m3: false, m4: true, m5: true },
+    notes: "",
+  },
+];
+
+const CREDITS_INIT = [
+  {
+    id: "c1", membreId: "m4", montant: 20000, dateDebut: "2025-01-10",
+    dateFin: null, rembourse: false,
+    mensualites: [], // { date, capital, interets, total }
+  },
+];
+
+/* ═══════════════════════════════════════════════════════════════
+   PALETTE
+═══════════════════════════════════════════════════════════════ */
+const C = {
+  bg: "#faf7f2",
+  surface: "#ffffff",
+  card: "#ffffff",
+  border: "#e8e0d0",
+  accent: "#c8791a",
+  accentLight: "#f5e6d3",
+  green: "#2d7a4f",
+  greenLight: "#e0f0e8",
+  red: "#b53a2f",
+  redLight: "#fce8e6",
+  blue: "#1a5fa8",
+  blueLight: "#e0ecf8",
+  gold: "#b8960c",
+  goldLight: "#fdf5d3",
+  text: "#1a1208",
+  textSub: "#7a6a50",
+  muted: "#b5a88a",
+};
+
+/* ═══════════════════════════════════════════════════════════════
+   COMPOSANTS UI
+═══════════════════════════════════════════════════════════════ */
+const GS = `
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=Source+Sans+3:wght@400;500;600;700&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: ${C.bg}; font-family: 'Source Sans 3', sans-serif; }
+  input, select, textarea { font-family: inherit; }
+  ::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-thumb { background: ${C.border}; border-radius: 3px; }
+`;
+
+const Lbl = ({ children, color = C.textSub }) => (
+  <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1, textTransform: "uppercase", color }}>{children}</span>
+);
+
+const Tag = ({ label, color, bg }) => (
+  <span style={{ background: bg, color, borderRadius: 20, padding: "2px 10px", fontSize: 11, fontWeight: 700 }}>{label}</span>
+);
+
+const Btn = ({ children, onClick, variant = "primary", small, disabled, style: s }) => {
+  const v = {
+    primary: { bg: C.accent, color: "#fff", border: "none" },
+    ghost: { bg: "transparent", color: C.accent, border: `1.5px solid ${C.accent}` },
+    danger: { bg: C.red, color: "#fff", border: "none" },
+    success: { bg: C.green, color: "#fff", border: "none" },
+    neutral: { bg: C.border, color: C.text, border: "none" },
+  }[variant];
+  return (
+    <button onClick={onClick} disabled={disabled} style={{
+      background: v.bg, color: v.color, border: v.border,
+      borderRadius: 8, cursor: disabled ? "not-allowed" : "pointer",
+      padding: small ? "5px 12px" : "9px 20px",
+      fontSize: small ? 12 : 14, fontWeight: 700,
+      display: "inline-flex", alignItems: "center", gap: 6,
+      opacity: disabled ? 0.5 : 1, ...s,
+    }}>{children}</button>
+  );
+};
+
+const Field = ({ label, error, children }) => (
+  <div style={{ marginBottom: 14 }}>
+    {label && <div style={{ marginBottom: 5 }}><Lbl>{label}</Lbl></div>}
+    {children}
+    {error && <div style={{ color: C.red, fontSize: 12, marginTop: 3 }}>{error}</div>}
+  </div>
+);
+
+const inp = {
+  width: "100%", background: C.bg, border: `1.5px solid ${C.border}`,
+  borderRadius: 8, padding: "9px 12px", color: C.text, fontSize: 14,
+  outline: "none",
+};
+
+const Input = ({ label, error, ...p }) => (
+  <Field label={label} error={error}><input {...p} style={{ ...inp, ...p.style }} /></Field>
+);
+
+const Sel = ({ label, children, ...p }) => (
+  <Field label={label}><select {...p} style={{ ...inp, ...p.style }}>{children}</select></Field>
+);
+
+const Modal = ({ title, onClose, children, wide }) => (
+  <div style={{
+    position: "fixed", inset: 0, background: "#0006", zIndex: 1000,
+    display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
+  }} onClick={e => e.target === e.currentTarget && onClose()}>
+    <div style={{
+      background: C.surface, borderRadius: 16, padding: 28,
+      width: "100%", maxWidth: wide ? 700 : 500,
+      border: `1px solid ${C.border}`, maxHeight: "92vh", overflowY: "auto",
+      boxShadow: "0 20px 60px #0002",
+    }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 22 }}>
+        <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: 20, color: C.text }}>{title}</h3>
+        <button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 20, color: C.muted, lineHeight: 1 }}>×</button>
+      </div>
+      {children}
+    </div>
+  </div>
+);
+
+const Divider = () => <hr style={{ border: "none", borderTop: `1px solid ${C.border}`, margin: "16px 0" }} />;
+
+/* ═══════════════════════════════════════════════════════════════
+   CARNET INDIVIDUEL (vue par membre)
+═══════════════════════════════════════════════════════════════ */
+const CarnetMembre = ({ membre, reunions, credits, onClose }) => {
+  const lignes = reunions.map(r => ({
+    num: r.numero, date: r.date,
+    present: !!r.presences[membre.id],
+    cotisation: r.cotisations[membre.id] || 0,
+    solidarite: r.solidarite[membre.id] ? COTISATION_SOLIDARITE : 0,
+    amende: !r.presences[membre.id] ? AMENDE_ABSENCE : 0,
+  }));
+
+  const totalCot = lignes.reduce((s, l) => s + l.cotisation, 0);
+  const totalSol = lignes.reduce((s, l) => s + l.solidarite, 0);
+  const totalAmendes = lignes.reduce((s, l) => s + l.amende, 0);
+  const mesCredits = credits.filter(c => c.membreId === membre.id);
+  const creditEnCours = mesCredits.find(c => !c.rembourse);
+
+  return (
+    <Modal title={`📒 Carnet — ${membre.nom}`} onClose={onClose} wide>
+      <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 20 }}>
+        {[
+          { l: "Total épargne", v: fmtF(totalCot), c: C.green, bg: C.greenLight },
+          { l: "Caisse solidarité", v: fmtF(totalSol), c: C.blue, bg: C.blueLight },
+          { l: "Amendes", v: fmtF(totalAmendes), c: C.red, bg: C.redLight },
+          { l: "Crédit en cours", v: creditEnCours ? fmtF(creditEnCours.montant) : "Néant", c: C.gold, bg: C.goldLight },
+        ].map(x => (
+          <div key={x.l} style={{ flex: 1, minWidth: 120, background: x.bg, borderRadius: 10, padding: "10px 14px" }}>
+            <Lbl color={x.c}>{x.l}</Lbl>
+            <div style={{ fontSize: 18, fontWeight: 800, color: x.c, marginTop: 4 }}>{x.v}</div>
+          </div>
+        ))}
+      </div>
+
+      <Lbl>Historique des séances</Lbl>
+      <div style={{ overflowX: "auto", marginTop: 8 }}>
+        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+          <thead>
+            <tr style={{ background: C.accentLight }}>
+              {["N°", "Date", "Présence", "Cotisation", "Solidarité", "Amende"].map(h => (
+                <th key={h} style={{ padding: "8px 10px", textAlign: "left", color: C.accent, fontWeight: 700, whiteSpace: "nowrap" }}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {lignes.map((l, i) => (
+              <tr key={l.num} style={{ background: i % 2 === 0 ? C.bg : C.surface }}>
+                <td style={{ padding: "7px 10px", color: C.textSub }}>{l.num}</td>
+                <td style={{ padding: "7px 10px" }}>{fmtD(l.date)}</td>
+                <td style={{ padding: "7px 10px" }}>
+                  <Tag label={l.present ? "✓ Présent" : "✗ Absent"} color={l.present ? C.green : C.red} bg={l.present ? C.greenLight : C.redLight} />
+                </td>
+                <td style={{ padding: "7px 10px", fontWeight: 600, color: l.cotisation ? C.green : C.muted }}>{l.cotisation ? fmtF(l.cotisation) : "—"}</td>
+                <td style={{ padding: "7px 10px", color: l.solidarite ? C.blue : C.muted }}>{l.solidarite ? fmtF(l.solidarite) : "—"}</td>
+                <td style={{ padding: "7px 10px", color: l.amende ? C.red : C.muted, fontWeight: l.amende ? 700 : 400 }}>{l.amende ? fmtF(l.amende) : "—"}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr style={{ background: C.accentLight, fontWeight: 800 }}>
+              <td colSpan={3} style={{ padding: "8px 10px", color: C.accent }}>TOTAUX</td>
+              <td style={{ padding: "8px 10px", color: C.green }}>{fmtF(totalCot)}</td>
+              <td style={{ padding: "8px 10px", color: C.blue }}>{fmtF(totalSol)}</td>
+              <td style={{ padding: "8px 10px", color: C.red }}>{fmtF(totalAmendes)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      {mesCredits.length > 0 && (
+        <>
+          <Divider />
+          <Lbl>Crédits</Lbl>
+          {mesCredits.map(cr => {
+            const mois = moisDiff(cr.dateDebut, cr.dateFin || today());
+            const interets = cr.montant * TAUX_INTERET_CREDIT * mois;
+            return (
+              <div key={cr.id} style={{ background: cr.rembourse ? C.greenLight : C.goldLight, borderRadius: 10, padding: 14, marginTop: 10 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+                  <div>
+                    <div style={{ fontWeight: 700, color: C.text }}>{fmtF(cr.montant)} — pris le {fmtD(cr.dateDebut)}</div>
+                    <div style={{ fontSize: 13, color: C.textSub, marginTop: 3 }}>
+                      {mois} mois × 10% = <strong style={{ color: C.gold }}>{fmtF(interets)}</strong> d'intérêts →
+                      Total dû : <strong style={{ color: C.red }}>{fmtF(cr.montant + interets)}</strong>
+                    </div>
+                  </div>
+                  <Tag label={cr.rembourse ? "✓ Remboursé" : "En cours"} color={cr.rembourse ? C.green : C.gold} bg={cr.rembourse ? C.greenLight : C.goldLight} />
+                </div>
+              </div>
+            );
+          })}
+        </>
+      )}
+    </Modal>
+  );
+};
+
+/* ═══════════════════════════════════════════════════════════════
+   PAGE : TABLEAU DE BORD
+═══════════════════════════════════════════════════════════════ */
+const Dashboard = ({ membres, reunions, credits }) => {
+  const nbSeances = reunions.length;
+  const membresActifs = membres.filter(m => m.actif);
+
+  // Calculs globaux
+  const totalEpargne = reunions.reduce((s, r) =>
+    s + Object.values(r.cotisations).reduce((a, v) => a + v, 0), 0);
+  const totalSolidarite = reunions.reduce((s, r) =>
+    s + Object.values(r.solidarite).filter(Boolean).length * COTISATION_SOLIDARITE, 0);
+  const totalAmendes = reunions.reduce((s, r) =>
+    s + Object.values(r.presences).filter(v => !v).length * AMENDE_ABSENCE, 0);
+
+  const creditsEnCours = credits.filter(c => !c.rembourse);
+  const totalCredits = creditsEnCours.reduce((s, c) => s + c.montant, 0);
+  // Intérêts = tous les crédits (remboursés + en cours)
+  const totalInterets = credits.reduce((s, c) => {
+    // Crédit remboursé → intérêts figés au nombre de mois réels
+    if (c.rembourse && c.interetsFiges != null) return s + c.interetsFiges;
+    // Crédit en cours → intérêts projetés jusqu'à décembre de l'année du crédit
+    const mois = moisDiff(c.dateDebut, null);
+    return s + c.montant * TAUX_INTERET_CREDIT * mois;
+  }, 0);
+
+  const caisse = totalEpargne + totalAmendes + totalSolidarite - totalCredits;
+  const derniereR = [...reunions].sort((a, b) => new Date(b.date) - new Date(a.date))[0];
+
+  const StatCard = ({ label, value, sub, color, bg }) => (
+    <div style={{ background: bg, border: `1px solid ${color}33`, borderRadius: 14, padding: "18px 20px", flex: 1, minWidth: 150 }}>
+      <Lbl color={color}>{label}</Lbl>
+      <div style={{ fontSize: 22, fontWeight: 800, color, marginTop: 6, fontFamily: "'Playfair Display', serif" }}>{value}</div>
+      {sub && <div style={{ fontSize: 12, color, marginTop: 4, opacity: 0.8 }}>{sub}</div>}
+    </div>
+  );
+
+  // Classement épargne par membre
+  const classement = membresActifs.map(m => ({
+    ...m,
+    epargne: reunions.reduce((s, r) => s + (r.cotisations[m.id] || 0), 0),
+    presences: reunions.filter(r => r.presences[m.id]).length,
+  })).sort((a, b) => b.epargne - a.epargne);
+
+  return (
+    <div>
+      <div style={{ marginBottom: 28 }}>
+        <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: 26, color: C.text }}>A.V.E.C — Tableau de bord</h2>
+        <p style={{ color: C.textSub, marginTop: 4 }}>
+          Association Villageoise d'Épargne et de Crédit · {nbSeances} séance{nbSeances > 1 ? "s" : ""} tenue{nbSeances > 1 ? "s" : ""}
+          {derniereR ? ` · Dernière : ${fmtD(derniereR.date)}` : ""}
+        </p>
+      </div>
+
+      <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 20 }}>
+        <StatCard label="Épargne totale collectée" value={fmtF(totalEpargne)} sub={`${membresActifs.length} membres actifs`} color={C.green} bg={C.greenLight} />
+        <StatCard label="Caisse (solde)" value={fmtF(caisse)} sub="Épargne + amendes - crédits" color={C.accent} bg={C.accentLight} />
+        <StatCard label="Caisse solidarité" value={fmtF(totalSolidarite)} sub={`100F × présence`} color={C.blue} bg={C.blueLight} />
+        <StatCard label="Crédits en cours" value={fmtF(totalCredits)} sub={`${creditsEnCours.length} crédit(s)`} color={C.gold} bg={C.goldLight} />
+      </div>
+
+      <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+        {/* Classement membres */}
+        <div style={{ flex: 2, minWidth: 280, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: 20 }}>
+          <Lbl>Épargne par membre</Lbl>
+          <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 10 }}>
+            {classement.map((m, i) => {
+              const pct = totalEpargne > 0 ? m.epargne / totalEpargne * 100 : 0;
+              const roles = { president: "Président", secretaire: "Secrétaire", tresorier: "Trésorier", membre: "Membre" };
+              return (
+                <div key={m.id}>
+                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 5 }}>
+                    <span style={{ fontWeight: 600, color: C.text, fontSize: 14 }}>
+                      {i === 0 ? "🥇 " : i === 1 ? "🥈 " : i === 2 ? "🥉 " : `${i + 1}. `}{m.nom}
+                      <span style={{ color: C.muted, fontWeight: 400, fontSize: 12 }}> · {roles[m.role]}</span>
+                    </span>
+                    <span style={{ fontWeight: 700, color: C.green, fontSize: 14 }}>{fmtF(m.epargne)}</span>
+                  </div>
+                  <div style={{ height: 6, background: C.accentLight, borderRadius: 4 }}>
+                    <div style={{ height: 6, background: C.accent, borderRadius: 4, width: `${pct}%`, transition: "width .5s" }} />
+                  </div>
+                  <div style={{ fontSize: 11, color: C.muted, marginTop: 3 }}>{m.presences}/{nbSeances} présences</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Résumé fin d'année */}
+        <div style={{ flex: 1, minWidth: 220, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: 20 }}>
+          <Lbl>Projection fin d'année</Lbl>
+          <div style={{ marginTop: 14, fontSize: 13, color: C.textSub, lineHeight: 1.9 }}>
+            <div>Séances prévues : <strong style={{ color: C.text }}>52</strong></div>
+            <div>Séances effectuées : <strong style={{ color: C.accent }}>{nbSeances}</strong></div>
+            <div>Séances restantes : <strong style={{ color: C.text }}>{52 - nbSeances}</strong></div>
+          </div>
+          <Divider />
+          <div style={{ fontSize: 13, color: C.textSub, lineHeight: 1.9 }}>
+            <div>Intérêts crédits perçus : <strong style={{ color: C.gold }}>{fmtF(totalInterets)}</strong></div>
+            <div>Amendes collectées : <strong style={{ color: C.red }}>{fmtF(totalAmendes)}</strong></div>
+          </div>
+          <Divider />
+          <div style={{ background: C.accentLight, borderRadius: 10, padding: 12, textAlign: "center" }}>
+            <Lbl color={C.accent}>Bénéfices à partager</Lbl>
+            <div style={{ fontSize: 22, fontWeight: 800, color: C.accent, marginTop: 4, fontFamily: "'Playfair Display', serif" }}>
+              {fmtF(totalInterets + totalAmendes)}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ═══════════════════════════════════════════════════════════════
+   PAGE : SÉANCES
+═══════════════════════════════════════════════════════════════ */
+const Seances = ({ reunions, setReunions, membres }) => {
+  const [showModal, setShowModal] = useState(false);
+  const [showDetail, setShowDetail] = useState(null);
+  const [editing, setEditing] = useState(null);
+  const [form, setForm] = useState({});
+
+  const membresActifs = membres.filter(m => m.actif);
+
+  const LIEU_FIXE = "Domicile du Président";
+
+  const initForm = (r = null) => {
+    if (r) {
+      setForm({ date: r.date, notes: r.notes, presences: { ...r.presences }, cotisations: { ...r.cotisations }, solidarite: { ...r.solidarite } });
+      setEditing(r.id);
+    } else {
+      const presences = {}, cotisations = {}, solidarite = {};
+      membresActifs.forEach(m => { presences[m.id] = false; cotisations[m.id] = 0; solidarite[m.id] = false; });
+      setForm({ date: today(), notes: "", presences, cotisations, solidarite });
+      setEditing(null);
+    }
+    setShowModal(true);
+  };
+
+  const save = () => {
+    if (!form.date) return;
+    if (editing) {
+      setReunions(rs => rs.map(r => r.id === editing ? { ...r, ...form, lieu: LIEU_FIXE } : r));
+    } else {
+      const num = reunions.length > 0 ? Math.max(...reunions.map(r => r.numero)) + 1 : 1;
+      setReunions(rs => [...rs, { id: uid(), numero: num, lieu: LIEU_FIXE, ...form }]);
+    }
+    setShowModal(false);
+  };
+
+  const setPresence = (mid, val) => {
+    setForm(f => ({
+      ...f,
+      presences: { ...f.presences, [mid]: val },
+      cotisations: { ...f.cotisations, [mid]: val ? f.cotisations[mid] : 0 },
+      solidarite: { ...f.solidarite, [mid]: val ? f.solidarite[mid] : false },
+    }));
+  };
+
+  const sorted = [...reunions].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+  return (
+    <div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24, flexWrap: "wrap", gap: 12 }}>
+        <div>
+          <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: 24, color: C.text }}>Séances hebdomadaires</h2>
+          <p style={{ color: C.textSub, fontSize: 13, marginTop: 2 }}>{reunions.length} / 52 séances · 📍 Domicile du Président · Amende absence : {fmtF(AMENDE_ABSENCE)}</p>
+        </div>
+        <Btn onClick={() => initForm()}>+ Nouvelle séance</Btn>
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        {sorted.map(r => {
+          const nbP = Object.values(r.presences).filter(Boolean).length;
+          const totalCot = Object.values(r.cotisations).reduce((a, v) => a + v, 0);
+          const nbAbs = membresActifs.length - nbP;
+          return (
+            <div key={r.id} onClick={() => setShowDetail(r)}
+              style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: "16px 20px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+                <div style={{ width: 44, height: 44, background: C.accentLight, borderRadius: 10, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
+                  <span style={{ fontSize: 10, color: C.accent, fontWeight: 700, lineHeight: 1 }}>S.</span>
+                  <span style={{ fontSize: 18, color: C.accent, fontWeight: 900, lineHeight: 1.1, fontFamily: "'Playfair Display', serif" }}>{r.numero}</span>
+                </div>
+                <div>
+                  <div style={{ fontWeight: 700, color: C.text, fontSize: 15 }}>{fmtD(r.date)} — Domicile du Président</div>
+                  <div style={{ fontSize: 13, color: C.textSub, marginTop: 2 }}>
+                    {nbP}/{membresActifs.length} présents ·
+                    {nbAbs > 0 && <span style={{ color: C.red }}> {nbAbs} absent{nbAbs > 1 ? "s" : ""} ({fmtF(nbAbs * AMENDE_ABSENCE)} amendes)</span>}
+                  </div>
+                </div>
+              </div>
+              <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+                <div style={{ textAlign: "right" }}>
+                  <div style={{ fontWeight: 800, color: C.green, fontSize: 16 }}>{fmtF(totalCot)}</div>
+                  <div style={{ fontSize: 11, color: C.muted }}>cotisations</div>
+                </div>
+                <Btn small variant="ghost" onClick={e => { e.stopPropagation(); initForm(r); }}>Modifier</Btn>
+                <Btn small variant="danger" onClick={e => { e.stopPropagation(); if (window.confirm("Supprimer ?")) setReunions(rs => rs.filter(x => x.id !== r.id)); }}>✕</Btn>
+              </div>
+            </div>
+          );
+        })}
+        {sorted.length === 0 && <div style={{ textAlign: "center", color: C.muted, padding: 60, fontSize: 15 }}>Aucune séance enregistrée</div>}
+      </div>
+
+      {/* Modal détail */}
+      {showDetail && (
+        <Modal title={`Séance N°${showDetail.numero} — ${fmtD(showDetail.date)}`} onClose={() => setShowDetail(null)} wide>
+          <p style={{ color: C.textSub, marginBottom: 16 }}>📍 Domicile du Président</p>
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+            <thead>
+              <tr style={{ background: C.accentLight }}>
+                {["Membre", "Présence", "Cotisation", "Solidarité", "Amende"].map(h => (
+                  <th key={h} style={{ padding: "8px 10px", textAlign: "left", color: C.accent, fontWeight: 700 }}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {membresActifs.map((m, i) => (
+                <tr key={m.id} style={{ background: i % 2 === 0 ? C.bg : C.surface }}>
+                  <td style={{ padding: "8px 10px", fontWeight: 600 }}>{m.nom}</td>
+                  <td style={{ padding: "8px 10px" }}>
+                    <Tag label={showDetail.presences[m.id] ? "✓ Présent" : "✗ Absent"} color={showDetail.presences[m.id] ? C.green : C.red} bg={showDetail.presences[m.id] ? C.greenLight : C.redLight} />
+                  </td>
+                  <td style={{ padding: "8px 10px", color: showDetail.cotisations[m.id] ? C.green : C.muted, fontWeight: 600 }}>
+                    {showDetail.cotisations[m.id] ? fmtF(showDetail.cotisations[m.id]) : "—"}
+                  </td>
+                  <td style={{ padding: "8px 10px", color: showDetail.solidarite[m.id] ? C.blue : C.muted }}>
+                    {showDetail.solidarite[m.id] ? fmtF(COTISATION_SOLIDARITE) : "—"}
+                  </td>
+                  <td style={{ padding: "8px 10px", color: !showDetail.presences[m.id] ? C.red : C.muted, fontWeight: !showDetail.presences[m.id] ? 700 : 400 }}>
+                    {!showDetail.presences[m.id] ? fmtF(AMENDE_ABSENCE) : "—"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {showDetail.notes && <div style={{ marginTop: 16, padding: 12, background: C.bg, borderRadius: 8, fontSize: 13, color: C.textSub }}><strong>Notes :</strong> {showDetail.notes}</div>}
+        </Modal>
+      )}
+
+      {/* Modal formulaire */}
+      {showModal && (
+        <Modal title={editing ? "Modifier la séance" : "Enregistrer une séance"} onClose={() => setShowModal(false)} wide>
+
+          {/* Date + lieu fixe */}
+          <div style={{ display: "flex", gap: 14, alignItems: "flex-end", flexWrap: "wrap", marginBottom: 4 }}>
+            <div style={{ flex: 1, minWidth: 160 }}>
+              <Input label="Date de la séance" type="date" value={form.date} onChange={e => setForm(f => ({ ...f, date: e.target.value }))} />
+            </div>
+            <div style={{ flex: 2, minWidth: 180, marginBottom: 14 }}>
+              <div style={{ marginBottom: 5 }}><Lbl>Lieu</Lbl></div>
+              <div style={{ ...inp, background: C.border, color: C.textSub }}>📍 Domicile du Président</div>
+            </div>
+          </div>
+
+          {/* Résumé dynamique */}
+          <div style={{ display: "flex", gap: 10, marginBottom: 16, flexWrap: "wrap" }}>
+            {[
+              { l: "COTISATIONS SAISIES", v: fmtF(membresActifs.reduce((s,m) => s+(form.cotisations?.[m.id]||0),0)), c: C.green, bg: C.greenLight },
+              { l: "PRÉSENTS", v: `${membresActifs.filter(m=>form.presences?.[m.id]).length} / ${membresActifs.length}`, c: C.accent, bg: C.accentLight },
+              { l: "AMENDES", v: fmtF((membresActifs.length - membresActifs.filter(m=>form.presences?.[m.id]).length) * AMENDE_ABSENCE), c: C.red, bg: C.redLight },
+            ].map(x => (
+              <div key={x.l} style={{ flex: 1, background: x.bg, borderRadius: 10, padding: "8px 14px", textAlign: "center", minWidth: 100 }}>
+                <div style={{ fontSize: 10, color: x.c, fontWeight: 700 }}>{x.l}</div>
+                <div style={{ fontSize: 18, fontWeight: 900, color: x.c, fontFamily: "'Playfair Display', serif" }}>{x.v}</div>
+              </div>
+            ))}
+          </div>
+
+          <Divider />
+          <Lbl>Pour chaque membre : cochez s'il est présent, puis saisissez la somme versée</Lbl>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 12 }}>
+            {membresActifs.map((m) => {
+              const present = !!form.presences?.[m.id];
+              const montant = form.cotisations?.[m.id] || 0;
+              return (
+                <div key={m.id} style={{
+                  border: `2px solid ${present ? C.accent : C.border}`,
+                  borderRadius: 12, padding: "12px 16px",
+                  background: present ? "#fdf3e388" : C.bg,
+                }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: present ? 12 : 0 }}>
+                    <label style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer", flex: 1 }}>
+                      <input type="checkbox" checked={present} onChange={e => setPresence(m.id, e.target.checked)}
+                        style={{ width: 22, height: 22, accentColor: C.accent, cursor: "pointer" }} />
+                      <span style={{ fontWeight: 700, fontSize: 16, color: C.text }}>{m.nom}</span>
+                    </label>
+                    {!present && (
+                      <span style={{ background: C.redLight, color: C.red, borderRadius: 8, padding: "3px 10px", fontSize: 12, fontWeight: 700 }}>
+                        Absent · {fmtF(AMENDE_ABSENCE)} d'amende
+                      </span>
+                    )}
+                  </div>
+
+                  {present && (
+                    <div style={{ display: "flex", gap: 12, alignItems: "flex-start", flexWrap: "wrap" }}>
+                      <div style={{ flex: 2, minWidth: 160 }}>
+                        <div style={{ fontSize: 11, color: C.accent, fontWeight: 700, marginBottom: 5 }}>SOMME VERSÉE CE JOUR (F)</div>
+                        <div style={{ position: "relative" }}>
+                          <input
+                            type="number" min={MIN_COTISATION} max={MAX_COTISATION}
+                            value={montant || ""}
+                            onChange={e => setForm(f => ({ ...f, cotisations: { ...f.cotisations, [m.id]: Number(e.target.value) } }))}
+                            placeholder="Ex: 5000"
+                            style={{
+                              ...inp, width: "100%", fontSize: 20, fontWeight: 800,
+                              color: C.green, borderColor: montant > 0 ? C.green : C.border,
+                              paddingRight: 36, paddingTop: 10, paddingBottom: 10,
+                            }}
+                          />
+                          {montant > 0 && (
+                            <span style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", color: C.green, fontSize: 16 }}>✓</span>
+                          )}
+                        </div>
+                        <div style={{ fontSize: 11, color: C.muted, marginTop: 3 }}>Entre {fmtF(MIN_COTISATION)} et {fmtF(MAX_COTISATION)}</div>
+                      </div>
+
+                      <div style={{ flex: 1, minWidth: 130 }}>
+                        <div style={{ fontSize: 11, color: C.blue, fontWeight: 700, marginBottom: 5 }}>SOLIDARITÉ (100 F)</div>
+                        <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", padding: "10px 12px", background: form.solidarite?.[m.id] ? C.blueLight : C.bg, borderRadius: 8, border: `1.5px solid ${form.solidarite?.[m.id] ? C.blue : C.border}` }}>
+                          <input type="checkbox" checked={!!form.solidarite?.[m.id]}
+                            onChange={e => setForm(f => ({ ...f, solidarite: { ...f.solidarite, [m.id]: e.target.checked } }))}
+                            style={{ width: 18, height: 18, accentColor: C.blue, cursor: "pointer" }} />
+                          <span style={{ fontSize: 13, color: C.blue, fontWeight: 600 }}>{form.solidarite?.[m.id] ? "Payé ✓" : "À cocher"}</span>
+                        </label>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          <div style={{ marginTop: 16 }}>
+            <Field label="Notes / résumé (optionnel)">
+              <textarea value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
+                rows={2} placeholder="Décisions prises, points importants…"
+                style={{ ...inp, resize: "vertical" }} />
+            </Field>
+          </div>
+
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 6 }}>
+            <Btn variant="ghost" onClick={() => setShowModal(false)}>Annuler</Btn>
+            <Btn onClick={save}>✓ Enregistrer la séance</Btn>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+};
+
+/* ═══════════════════════════════════════════════════════════════
+   PAGE : MEMBRES & CARNETS
+═══════════════════════════════════════════════════════════════ */
+const Membres = ({ membres, setMembres, reunions, credits }) => {
+  const [showModal, setShowModal] = useState(false);
+  const [carnet, setCarnet] = useState(null);
+  const [editing, setEditing] = useState(null);
+  const [form, setForm] = useState({ nom: "", telephone: "", dateAdhesion: today(), actif: true, role: "membre" });
+
+  const save = () => {
+    if (!form.nom.trim()) return;
+    if (editing) setMembres(ms => ms.map(m => m.id === editing ? { ...m, ...form } : m));
+    else setMembres(ms => [...ms, { id: uid(), ...form }]);
+    setShowModal(false);
+  };
+
+  const openEdit = m => {
+    setEditing(m.id); setForm({ nom: m.nom, telephone: m.telephone, dateAdhesion: m.dateAdhesion, actif: m.actif, role: m.role });
+    setShowModal(true);
+  };
+
+  const openNew = () => { setEditing(null); setForm({ nom: "", telephone: "", dateAdhesion: today(), actif: true, role: "membre" }); setShowModal(true); };
+
+  const roles = { president: "Président", secretaire: "Secrétaire", tresorier: "Trésorier", membre: "Membre" };
+  const roleColor = { president: C.accent, secretaire: C.blue, tresorier: C.green, membre: C.muted };
+
+  return (
+    <div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24, flexWrap: "wrap", gap: 12 }}>
+        <div>
+          <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: 24, color: C.text }}>Membres & Carnets</h2>
+          <p style={{ color: C.textSub, fontSize: 13, marginTop: 2 }}>Cliquez sur un membre pour voir son carnet individuel</p>
+        </div>
+        <Btn onClick={openNew}>+ Nouveau membre</Btn>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 14 }}>
+        {membres.map(m => {
+          const epargne = reunions.reduce((s, r) => s + (r.cotisations[m.id] || 0), 0);
+          const presences = reunions.filter(r => r.presences[m.id]).length;
+          const creditEnCours = credits.find(c => c.membreId === m.id && !c.rembourse);
+          return (
+            <div key={m.id} onClick={() => setCarnet(m)}
+              style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: 18, cursor: "pointer", transition: "border-color .2s" }}
+              onMouseEnter={e => e.currentTarget.style.borderColor = C.accent}
+              onMouseLeave={e => e.currentTarget.style.borderColor = C.border}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                  <div style={{ width: 44, height: 44, borderRadius: "50%", background: C.accentLight, display: "flex", alignItems: "center", justifyContent: "center", color: C.accent, fontWeight: 900, fontSize: 18, fontFamily: "'Playfair Display', serif" }}>
+                    {m.nom[0]}
+                  </div>
+                  <div>
+                    <div style={{ fontWeight: 700, color: C.text, fontSize: 15 }}>{m.nom}</div>
+                    <Tag label={roles[m.role]} color={roleColor[m.role]} bg={roleColor[m.role] + "18"} />
+                  </div>
+                </div>
+                <div style={{ display: "flex", gap: 6 }}>
+                  <Btn small variant="ghost" onClick={e => { e.stopPropagation(); openEdit(m); }}>✎</Btn>
+                  <Btn small variant="danger" onClick={e => { e.stopPropagation(); if (window.confirm("Supprimer ?")) setMembres(ms => ms.filter(x => x.id !== m.id)); }}>✕</Btn>
+                </div>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
+                <div style={{ color: C.textSub }}>Épargne</div>
+                <div style={{ fontWeight: 700, color: C.green }}>{fmtF(epargne)}</div>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginTop: 4 }}>
+                <div style={{ color: C.textSub }}>Présences</div>
+                <div style={{ fontWeight: 600, color: C.text }}>{presences}/{reunions.length}</div>
+              </div>
+              {creditEnCours && (
+                <div style={{ marginTop: 10, background: C.goldLight, borderRadius: 8, padding: "6px 10px", fontSize: 12, color: C.gold, fontWeight: 700 }}>
+                  💳 Crédit en cours : {fmtF(creditEnCours.montant)}
+                </div>
+              )}
+              {!m.actif && <div style={{ marginTop: 10 }}><Tag label="Inactif" color={C.muted} bg={C.border} /></div>}
+            </div>
+          );
+        })}
+      </div>
+
+      {carnet && <CarnetMembre membre={carnet} reunions={reunions} credits={credits} onClose={() => setCarnet(null)} />}
+
+      {showModal && (
+        <Modal title={editing ? "Modifier membre" : "Nouveau membre"} onClose={() => setShowModal(false)}>
+          <Input label="Nom complet" value={form.nom} onChange={e => setForm(f => ({ ...f, nom: e.target.value }))} placeholder="Prénom NOM" />
+          <Input label="Téléphone" value={form.telephone} onChange={e => setForm(f => ({ ...f, telephone: e.target.value }))} placeholder="77 xxx xx xx" />
+          <Input label="Date d'adhésion" type="date" value={form.dateAdhesion} onChange={e => setForm(f => ({ ...f, dateAdhesion: e.target.value }))} />
+          <Sel label="Rôle dans le bureau" value={form.role} onChange={e => setForm(f => ({ ...f, role: e.target.value }))}>
+            <option value="membre">Membre</option>
+            <option value="president">Président</option>
+            <option value="secretaire">Secrétaire</option>
+            <option value="tresorier">Trésorier</option>
+          </Sel>
+          <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", color: C.text, marginBottom: 14 }}>
+            <input type="checkbox" checked={form.actif} onChange={e => setForm(f => ({ ...f, actif: e.target.checked }))} style={{ width: 16, height: 16, accentColor: C.accent }} />
+            Membre actif
+          </label>
+          <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+            <Btn variant="ghost" onClick={() => setShowModal(false)}>Annuler</Btn>
+            <Btn onClick={save}>✓ Enregistrer</Btn>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+};
+
+/* ═══════════════════════════════════════════════════════════════
+   PAGE : CRÉDITS (avec remboursements partiels)
+═══════════════════════════════════════════════════════════════ */
+const Credits = ({ credits, setCredits, membres }) => {
+  const [showModal, setShowModal] = useState(false);
+  const [showAvance, setShowAvance] = useState(null); // crédit sélectionné pour avance
+  const [form, setForm] = useState({ membreId: "", montant: "", dateDebut: today() });
+  const [avanceForm, setAvanceForm] = useState({ montant: "", date: today() });
+
+  // Calcul du capital restant dû après avances
+  const capitalRestant = (c) => {
+    const totalAvances = (c.avances || []).reduce((s, a) => s + a.montant, 0);
+    return c.montant - totalAvances;
+  };
+
+  // Calcul des intérêts figés réels : sur capital initial × mois jusqu'au remboursement
+  // (simplifié : intérêts sur capital initial, car c'est la règle usuelle de la tontine)
+  const calcInterets = (c) => {
+    if (c.rembourse && c.interetsFiges != null) return c.interetsFiges;
+    const mois = moisDiff(c.dateDebut, null);
+    return c.montant * TAUX_INTERET_CREDIT * mois;
+  };
+
+  const save = () => {
+    if (!form.membreId || !form.montant) return;
+    setCredits(cs => [...cs, {
+      id: uid(), membreId: form.membreId, montant: Number(form.montant),
+      dateDebut: form.dateDebut, dateFin: null, rembourse: false,
+      avances: [], interetsFiges: null, moisReels: null,
+    }]);
+    setShowModal(false);
+  };
+
+  const ajouterAvance = (creditId) => {
+    const montantAvance = Number(avanceForm.montant);
+    if (!montantAvance || montantAvance <= 0) return;
+    setCredits(cs => cs.map(c => {
+      if (c.id !== creditId) return c;
+      const restant = capitalRestant(c);
+      const nouvellesAvances = [...(c.avances || []), { id: uid(), montant: Math.min(montantAvance, restant), date: avanceForm.date }];
+      const nouvelRestant = restant - montantAvance;
+      // Si le crédit est totalement remboursé avec cette avance
+      if (nouvelRestant <= 0) {
+        const moisReels = moisDiff(c.dateDebut, avanceForm.date);
+        const interetsFiges = c.montant * TAUX_INTERET_CREDIT * moisReels;
+        return { ...c, avances: nouvellesAvances, rembourse: true, dateFin: avanceForm.date, moisReels, interetsFiges };
+      }
+      return { ...c, avances: nouvellesAvances };
+    }));
+    setAvanceForm({ montant: "", date: today() });
+    setShowAvance(null);
+  };
+
+  const rembourser = (id) => {
+    if (!window.confirm("Solder ce crédit en totalité ?")) return;
+    setCredits(cs => cs.map(c => {
+      if (c.id !== id) return c;
+      const dateFin = today();
+      const moisReels = moisDiff(c.dateDebut, dateFin);
+      const interetsFiges = c.montant * TAUX_INTERET_CREDIT * moisReels;
+      return { ...c, rembourse: true, dateFin, moisReels, interetsFiges };
+    }));
+  };
+
+  const supprimerCredit = (id) => {
+    if (window.confirm("Supprimer ce crédit ?")) setCredits(cs => cs.filter(c => c.id !== id));
+  };
+
+  const sorted = [...credits].sort((a, b) => new Date(b.dateDebut) - new Date(a.dateDebut));
+
+  return (
+    <div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24, flexWrap: "wrap", gap: 12 }}>
+        <div>
+          <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: 24, color: C.text }}>Crédits</h2>
+          <p style={{ color: C.textSub, fontSize: 13, marginTop: 2 }}>Taux : 10% par mois · Remboursements partiels acceptés</p>
+        </div>
+        <Btn onClick={() => { setForm({ membreId: "", montant: "", dateDebut: today() }); setShowModal(true); }}>+ Accorder un crédit</Btn>
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        {sorted.map(c => {
+          const m = membres.find(x => x.id === c.membreId);
+          const mois = c.rembourse && c.moisReels != null ? c.moisReels : moisDiff(c.dateDebut, null);
+          const interets = calcInterets(c);
+          const totalDu = c.montant + interets;
+          const restant = capitalRestant(c);
+          const totalAvances = (c.avances || []).reduce((s, a) => s + a.montant, 0);
+          const pct = Math.round(totalAvances / c.montant * 100);
+
+          return (
+            <div key={c.id} style={{
+              background: C.surface,
+              border: `1px solid ${c.rembourse ? C.green + "55" : C.gold + "55"}`,
+              borderLeft: `5px solid ${c.rembourse ? C.green : restant < c.montant ? C.blue : C.gold}`,
+              borderRadius: 12, padding: "18px 20px",
+            }}>
+              {/* En-tête */}
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12, marginBottom: 14 }}>
+                <div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
+                    <span style={{ fontWeight: 800, color: C.text, fontSize: 17 }}>{m?.nom || "Membre inconnu"}</span>
+                    <Tag
+                      label={c.rembourse ? "✓ Soldé" : restant < c.montant ? "⟳ En cours (avances)" : "⏳ En cours"}
+                      color={c.rembourse ? C.green : restant < c.montant ? C.blue : C.gold}
+                      bg={c.rembourse ? C.greenLight : restant < c.montant ? C.blueLight : C.goldLight}
+                    />
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: "4px 24px", fontSize: 13, color: C.textSub }}>
+                    <div>Capital emprunté : <strong style={{ color: C.text }}>{fmtF(c.montant)}</strong></div>
+                    <div>Accordé le : <strong style={{ color: C.text }}>{fmtD(c.dateDebut)}</strong></div>
+                    <div>Durée : <strong style={{ color: C.text }}>{mois} mois {c.rembourse ? "(réels)" : "(projetés)"}</strong></div>
+                    <div>Intérêts ({mois}×10%) : <strong style={{ color: C.gold }}>{fmtF(interets)}</strong>{c.rembourse && c.interetsFiges != null && <span style={{ color: C.green, fontSize: 11 }}> ✓ figés</span>}</div>
+                    {c.dateFin && <div>Soldé le : <strong style={{ color: C.green }}>{fmtD(c.dateFin)}</strong></div>}
+                  </div>
+                </div>
+                <div style={{ textAlign: "right" }}>
+                  <div style={{ fontSize: 11, color: C.textSub }}>Total à rembourser</div>
+                  <div style={{ fontSize: 22, fontWeight: 900, color: C.text, fontFamily: "'Playfair Display', serif" }}>{fmtF(totalDu)}</div>
+                  {!c.rembourse && (
+                    <div style={{ fontSize: 13, color: C.red, fontWeight: 700, marginTop: 2 }}>
+                      Reste capital : {fmtF(restant)}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Barre de progression remboursement */}
+              {!c.rembourse && (c.avances || []).length > 0 && (
+                <div style={{ marginBottom: 14 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: C.textSub, marginBottom: 4 }}>
+                    <span>Avances versées : <strong style={{ color: C.blue }}>{fmtF(totalAvances)}</strong></span>
+                    <span><strong style={{ color: C.blue }}>{pct}%</strong> remboursé</span>
+                  </div>
+                  <div style={{ height: 8, background: C.border, borderRadius: 6 }}>
+                    <div style={{ height: 8, background: C.blue, borderRadius: 6, width: `${pct}%`, transition: "width .4s" }} />
+                  </div>
+                </div>
+              )}
+
+              {/* Historique des avances */}
+              {(c.avances || []).length > 0 && (
+                <div style={{ background: C.bg, borderRadius: 10, padding: "10px 14px", marginBottom: 12 }}>
+                  <div style={{ fontSize: 11, color: C.textSub, fontWeight: 700, letterSpacing: 1, marginBottom: 8 }}>HISTORIQUE DES VERSEMENTS</div>
+                  {(c.avances || []).map((a, i) => (
+                    <div key={a.id} style={{ display: "flex", justifyContent: "space-between", fontSize: 13, padding: "5px 0", borderBottom: i < c.avances.length - 1 ? `1px solid ${C.border}` : "none" }}>
+                      <span style={{ color: C.textSub }}>Versement {i + 1} — {fmtD(a.date)}</span>
+                      <span style={{ fontWeight: 700, color: C.blue }}>+{fmtF(a.montant)}</span>
+                    </div>
+                  ))}
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginTop: 8, fontWeight: 700 }}>
+                    <span style={{ color: C.textSub }}>Total versé</span>
+                    <span style={{ color: C.blue }}>{fmtF(totalAvances)}</span>
+                  </div>
+                </div>
+              )}
+
+              {/* Boutons d'action */}
+              {!c.rembourse && (
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <Btn small variant="ghost" onClick={() => { setAvanceForm({ montant: "", date: today() }); setShowAvance(c); }}>
+                    + Enregistrer un versement
+                  </Btn>
+                  <Btn small variant="success" onClick={() => rembourser(c.id)}>✓ Solder en totalité</Btn>
+                  <Btn small variant="danger" onClick={() => supprimerCredit(c.id)}>✕</Btn>
+                </div>
+              )}
+            </div>
+          );
+        })}
+        {sorted.length === 0 && <div style={{ textAlign: "center", color: C.muted, padding: 60 }}>Aucun crédit enregistré</div>}
+      </div>
+
+      {/* Modal : nouveau crédit */}
+      {showModal && (
+        <Modal title="Accorder un crédit" onClose={() => setShowModal(false)}>
+          <div style={{ background: C.goldLight, border: `1px solid ${C.gold}44`, borderRadius: 10, padding: 12, marginBottom: 16, fontSize: 13, color: C.gold }}>
+            <strong>Règle :</strong> Le trésorier accorde le crédit. Remboursement avec <strong>10% d'intérêts par mois</strong> sur le capital. Des avances partielles sont acceptées.
+          </div>
+          <Sel label="Membre bénéficiaire" value={form.membreId} onChange={e => setForm(f => ({ ...f, membreId: e.target.value }))}>
+            <option value="">— Sélectionner un membre —</option>
+            {membres.filter(m => m.actif && !credits.find(c => c.membreId === m.id && !c.rembourse))
+              .map(m => <option key={m.id} value={m.id}>{m.nom}</option>)}
+          </Sel>
+          <Input label="Montant du crédit (FCFA)" type="number" value={form.montant} onChange={e => setForm(f => ({ ...f, montant: e.target.value }))} placeholder="Ex. 20000" />
+          <Input label="Date d'octroi" type="date" value={form.dateDebut} onChange={e => setForm(f => ({ ...f, dateDebut: e.target.value }))} />
+          {form.montant > 0 && (
+            <div style={{ background: C.accentLight, borderRadius: 10, padding: 12, fontSize: 13, color: C.accent, marginBottom: 14 }}>
+              Pour 1 mois : intérêts = <strong>{fmtF(form.montant * 0.1)}</strong> → Total = <strong>{fmtF(Number(form.montant) * 1.1)}</strong>
+            </div>
+          )}
+          <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+            <Btn variant="ghost" onClick={() => setShowModal(false)}>Annuler</Btn>
+            <Btn onClick={save}>✓ Accorder le crédit</Btn>
+          </div>
+        </Modal>
+      )}
+
+      {/* Modal : enregistrer une avance */}
+      {showAvance && (
+        <Modal title={`Versement — ${membres.find(m => m.id === showAvance.membreId)?.nom}`} onClose={() => setShowAvance(null)}>
+          <div style={{ background: C.blueLight, border: `1px solid ${C.blue}33`, borderRadius: 10, padding: 14, marginBottom: 16 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 4 }}>
+              <span style={{ color: C.textSub }}>Capital emprunté</span>
+              <strong style={{ color: C.text }}>{fmtF(showAvance.montant)}</strong>
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 4 }}>
+              <span style={{ color: C.textSub }}>Déjà versé</span>
+              <strong style={{ color: C.blue }}>{fmtF((showAvance.avances || []).reduce((s, a) => s + a.montant, 0))}</strong>
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 15, fontWeight: 800, marginTop: 8, paddingTop: 8, borderTop: `1px solid ${C.blue}33` }}>
+              <span style={{ color: C.textSub }}>Reste à rembourser</span>
+              <strong style={{ color: C.red }}>{fmtF(capitalRestant(showAvance))}</strong>
+            </div>
+          </div>
+
+          <Input label="Montant du versement (FCFA)" type="number"
+            value={avanceForm.montant}
+            onChange={e => setAvanceForm(f => ({ ...f, montant: e.target.value }))}
+            placeholder={`Max : ${fmtF(capitalRestant(showAvance))}`}
+          />
+          <Input label="Date du versement" type="date"
+            value={avanceForm.date}
+            onChange={e => setAvanceForm(f => ({ ...f, date: e.target.value }))}
+          />
+
+          {avanceForm.montant > 0 && (
+            <div style={{ background: Number(avanceForm.montant) >= capitalRestant(showAvance) ? C.greenLight : C.accentLight, borderRadius: 10, padding: 12, fontSize: 13, marginBottom: 14 }}>
+              {Number(avanceForm.montant) >= capitalRestant(showAvance)
+                ? <span style={{ color: C.green, fontWeight: 700 }}>✓ Ce versement solde le crédit en totalité. Les intérêts seront figés à la date d'aujourd'hui.</span>
+                : <span style={{ color: C.accent }}>Reste après ce versement : <strong>{fmtF(capitalRestant(showAvance) - Number(avanceForm.montant))}</strong></span>
+              }
+            </div>
+          )}
+
+          <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+            <Btn variant="ghost" onClick={() => setShowAvance(null)}>Annuler</Btn>
+            <Btn onClick={() => ajouterAvance(showAvance.id)}>✓ Enregistrer le versement</Btn>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+};
+
+/* ═══════════════════════════════════════════════════════════════
+   PAGE : CLÔTURE ANNUELLE
+═══════════════════════════════════════════════════════════════ */
+const Cloture = ({ membres, reunions, credits }) => {
+  const membresActifs = membres.filter(m => m.actif);
+  const totalEpargne = reunions.reduce((s, r) => Object.values(r.cotisations).reduce((a, v) => a + v, 0) + s, 0);
+  const totalAmendes = reunions.reduce((s, r) => Object.values(r.presences).filter(v => !v).length * AMENDE_ABSENCE + s, 0);
+  // Intérêts = tous les crédits (remboursés + en cours), car ils s'accumulent
+  const totalInterets = credits.reduce((s, c) => {
+    // Crédit remboursé → intérêts figés au nombre de mois réels
+    if (c.rembourse && c.interetsFiges != null) return s + c.interetsFiges;
+    // Crédit en cours → intérêts projetés jusqu'à décembre de l'année du crédit
+    const mois = moisDiff(c.dateDebut, null);
+    return s + c.montant * TAUX_INTERET_CREDIT * mois;
+  }, 0);
+  const totalBenefices = totalAmendes + totalInterets;
+  const partParMembre = membresActifs.length > 0 ? totalBenefices / membresActifs.length : 0;
+
+  return (
+    <div>
+      <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: 24, color: C.text, marginBottom: 8 }}>Clôture & Bilan annuel</h2>
+      <p style={{ color: C.textSub, fontSize: 13, marginBottom: 24 }}>En fin d'année, chaque membre récupère son épargne + sa part des bénéfices (intérêts crédits + amendes).</p>
+
+      <div style={{ display: "flex", gap: 14, flexWrap: "wrap", marginBottom: 24 }}>
+        {[
+          { l: "Total épargne collectée", v: totalEpargne, c: C.green, bg: C.greenLight },
+          { l: "Amendes (absences)", v: totalAmendes, c: C.red, bg: C.redLight },
+          { l: "Intérêts sur crédits (projetés)", v: totalInterets, c: C.gold, bg: C.goldLight },
+          { l: "Bénéfices à partager", v: totalBenefices, c: C.accent, bg: C.accentLight },
+        ].map(x => (
+          <div key={x.l} style={{ flex: 1, minWidth: 160, background: x.bg, border: `1px solid ${x.c}33`, borderRadius: 12, padding: "14px 18px" }}>
+            <Lbl color={x.c}>{x.l}</Lbl>
+            <div style={{ fontSize: 22, fontWeight: 800, color: x.c, marginTop: 6, fontFamily: "'Playfair Display', serif" }}>{fmtF(x.v)}</div>
+          </div>
+        ))}
+      </div>
+
+      <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: 20, marginBottom: 24 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16, flexWrap: "wrap", gap: 10 }}>
+          <Lbl>Récapitulatif par membre</Lbl>
+          <div style={{ background: C.accentLight, borderRadius: 8, padding: "6px 14px", fontSize: 13, color: C.accent, fontWeight: 700 }}>
+            Part de bénéfices/membre : {fmtF(partParMembre)}
+          </div>
+        </div>
+        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+          <thead>
+            <tr style={{ background: C.accentLight }}>
+              {["Membre", "Épargne personnelle", "+ Part bénéfices", "= À recevoir", "Absences"].map(h => (
+                <th key={h} style={{ padding: "9px 12px", textAlign: "left", color: C.accent, fontWeight: 700 }}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {membresActifs.map((m, i) => {
+              const epargne = reunions.reduce((s, r) => s + (r.cotisations[m.id] || 0), 0);
+              const absences = reunions.filter(r => !r.presences[m.id]).length;
+              const aRecevoir = epargne + partParMembre;
+              return (
+                <tr key={m.id} style={{ background: i % 2 === 0 ? C.bg : C.surface }}>
+                  <td style={{ padding: "10px 12px", fontWeight: 700, color: C.text }}>{m.nom}</td>
+                  <td style={{ padding: "10px 12px", color: C.green, fontWeight: 600 }}>{fmtF(epargne)}</td>
+                  <td style={{ padding: "10px 12px", color: C.accent, fontWeight: 600 }}>+ {fmtF(partParMembre)}</td>
+                  <td style={{ padding: "10px 12px" }}>
+                    <span style={{ background: C.greenLight, color: C.green, borderRadius: 8, padding: "4px 12px", fontWeight: 800, fontSize: 14 }}>{fmtF(aRecevoir)}</span>
+                  </td>
+                  <td style={{ padding: "10px 12px", color: absences > 0 ? C.red : C.muted }}>
+                    {absences > 0 ? `${absences} abs. (${fmtF(absences * AMENDE_ABSENCE)})` : "Aucune"}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+          <tfoot>
+            <tr style={{ background: C.accentLight, fontWeight: 800 }}>
+              <td style={{ padding: "10px 12px", color: C.accent }}>TOTAL</td>
+              <td style={{ padding: "10px 12px", color: C.green }}>{fmtF(totalEpargne)}</td>
+              <td style={{ padding: "10px 12px", color: C.accent }}>{fmtF(totalBenefices)}</td>
+              <td style={{ padding: "10px 12px", color: C.green, fontSize: 16 }}>{fmtF(totalEpargne + totalBenefices)}</td>
+              <td />
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <div style={{ background: C.goldLight, border: `1px solid ${C.gold}44`, borderRadius: 12, padding: 18, fontSize: 14, color: C.text, lineHeight: 1.8 }}>
+        <strong style={{ color: C.gold }}>📋 Règles de clôture (selon le règlement A.V.E.C) :</strong><br />
+        • Chaque membre récupère la <strong>totalité de son épargne</strong> déposée en cours d'année.<br />
+        • Les bénéfices (intérêts des crédits + amendes d'absence) sont <strong>partagés équitablement</strong> entre tous les membres.<br />
+        • La nouvelle année commence en <strong>janvier</strong>, les dépôts commencent en janvier jusqu'en décembre.<br />
+        • La caisse de solidarité est gérée <strong>séparément</strong> et sert aux membres en difficulté.
+      </div>
+    </div>
+  );
+};
+
+/* ═══════════════════════════════════════════════════════════════
+   APP PRINCIPALE
+═══════════════════════════════════════════════════════════════ */
+function App({ onLogout }) {
+  const [page, setPage] = useState("dashboard");
+  const [membres, setMembres] = useState(MEMBRES_INIT);
+  const [reunions, setReunions] = useState(REUNIONS_INIT);
+  const [credits, setCredits] = useState(CREDITS_INIT);
+  const [showParams, setShowParams] = useState(false);
+  const [newPwd, setNewPwd] = useState("");
+  const [newPwd2, setNewPwd2] = useState("");
+  const [pwdMsg, setPwdMsg] = useState("");
+
+  // Export des données en fichier JSON
+  const exporterDonnees = () => {
+    const data = { membres, reunions, credits, dateExport: new Date().toISOString() };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "AVEC-sauvegarde-" + new Date().toISOString().slice(0, 10) + ".json";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  // Import des données depuis un fichier JSON
+  const importerDonnees = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        if (data.membres) setMembres(data.membres);
+        if (data.reunions) setReunions(data.reunions);
+        if (data.credits) setCredits(data.credits);
+        alert("✅ Données importées avec succès !");
+      } catch {
+        alert("❌ Fichier invalide. Veuillez utiliser un fichier exporté par cette application.");
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  };
+
+  // Changer le mot de passe
+  const changerMotDePasse = () => {
+    if (newPwd.length < 4) { setPwdMsg("❌ Minimum 4 caractères."); return; }
+    if (newPwd !== newPwd2) { setPwdMsg("❌ Les deux mots de passe ne correspondent pas."); return; }
+    localStorage.setItem("avec_pwd", newPwd);
+    setPwdMsg("✅ Mot de passe modifié avec succès !");
+    setNewPwd(""); setNewPwd2("");
+  };
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const r = await storage.get("avec_data_v2");
+        if (r?.value) {
+          const d = JSON.parse(r.value);
+          if (d.membres) setMembres(d.membres);
+          if (d.reunions) setReunions(d.reunions);
+          if (d.credits) setCredits(d.credits);
+        }
+      } catch (_) {}
+    })();
+  }, []);
+
+  useEffect(() => {
+    (async () => {
+      try { await storage.set("avec_data_v2", JSON.stringify({ membres, reunions, credits })); } catch (_) {}
+    })();
+  }, [membres, reunions, credits]);
+
+  const NAV = [
+    { id: "dashboard", label: "Accueil" },
+    { id: "seances", label: "Séances" },
+    { id: "membres", label: "Membres" },
+    { id: "credits", label: "Crédits" },
+    { id: "cloture", label: "Clôture" },
+  ];
+
+  return (
+    <>
+      <style>{GS}</style>
+      <div style={{ minHeight: "100vh", background: C.bg, display: "flex", flexDirection: "column" }}>
+        {/* Header */}
+        <header style={{ background: C.surface, borderBottom: `2px solid ${C.accent}`, padding: "0 24px", display: "flex", alignItems: "center", justifyContent: "space-between", height: 60, position: "sticky", top: 0, zIndex: 100 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <div style={{ width: 36, height: 36, background: C.accent, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Playfair Display', serif", fontWeight: 800, color: "#fff", fontSize: 14 }}>AV</div>
+            <div>
+              <div style={{ fontFamily: "'Playfair Display', serif", fontWeight: 800, fontSize: 16, color: C.text, lineHeight: 1 }}>A.V.E.C</div>
+              <div style={{ fontSize: 10, color: C.muted, fontWeight: 600, letterSpacing: 0.5 }}>ÉPARGNE & CRÉDIT VILLAGEOIS</div>
+            </div>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <nav style={{ display: "flex", gap: 4 }}>
+              {NAV.map(n => (
+                <button key={n.id} onClick={() => setPage(n.id)} style={{
+                  background: page === n.id ? C.accentLight : "transparent",
+                  color: page === n.id ? C.accent : C.textSub,
+                  border: "none", borderRadius: 8, padding: "6px 14px",
+                  cursor: "pointer", fontWeight: 700, fontSize: 13,
+                  borderBottom: page === n.id ? `2px solid ${C.accent}` : "2px solid transparent",
+                }}>{n.label}</button>
+              ))}
+            </nav>
+            <div style={{ width: 1, height: 28, background: C.border, margin: "0 4px" }} />
+            <button onClick={() => setShowParams(true)} title="Paramètres & Sauvegarde" style={{
+              background: "none", border: "none", cursor: "pointer", fontSize: 18, padding: "4px 8px",
+            }}>⚙️</button>
+            <button onClick={onLogout} title="Se déconnecter" style={{
+              background: C.redLight, border: "none", cursor: "pointer", fontSize: 13,
+              color: C.red, fontWeight: 700, borderRadius: 8, padding: "6px 12px",
+            }}>🔒 Quitter</button>
+          </div>
+        </header>
+
+        {/* Main */}
+        <main style={{ flex: 1, padding: "28px 24px", maxWidth: 980, width: "100%", margin: "0 auto", boxSizing: "border-box" }}>
+          {page === "dashboard" && <Dashboard membres={membres} reunions={reunions} credits={credits} />}
+          {page === "seances" && <Seances reunions={reunions} setReunions={setReunions} membres={membres} />}
+          {page === "membres" && <Membres membres={membres} setMembres={setMembres} reunions={reunions} credits={credits} />}
+          {page === "credits" && <Credits credits={credits} setCredits={setCredits} membres={membres} />}
+          {page === "cloture" && <Cloture membres={membres} reunions={reunions} credits={credits} />}
+        </main>
+
+        {/* Bottom nav mobile */}
+        <nav style={{ display: "flex", background: C.surface, borderTop: `2px solid ${C.accent}`, position: "sticky", bottom: 0, zIndex: 100 }}>
+          {NAV.map(n => (
+            <button key={n.id} onClick={() => setPage(n.id)} style={{
+              flex: 1, background: "none", border: "none", cursor: "pointer",
+              padding: "10px 4px", color: page === n.id ? C.accent : C.muted,
+              fontWeight: page === n.id ? 700 : 500, fontSize: 11,
+              borderTop: page === n.id ? `2px solid ${C.accent}` : "2px solid transparent",
+            }}>{n.label}</button>
+          ))}
+        </nav>
+      </div>
+
+      {/* Modal Paramètres */}
+      {showParams && (
+        <div style={{
+          position: "fixed", inset: 0, background: "#0006", zIndex: 2000,
+          display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
+        }} onClick={e => e.target === e.currentTarget && setShowParams(false)}>
+          <div style={{
+            background: "#fff", borderRadius: 16, padding: 28, width: "100%", maxWidth: 460,
+            border: "1px solid #e8e0d0", maxHeight: "90vh", overflowY: "auto",
+          }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 22 }}>
+              <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: 20, color: "#1a1208" }}>⚙️ Paramètres & Sauvegarde</h3>
+              <button onClick={() => setShowParams(false)} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 22, color: "#b5a88a" }}>×</button>
+            </div>
+
+            {/* Section sauvegarde */}
+            <div style={{ background: "#e0f0e8", borderRadius: 12, padding: 18, marginBottom: 18 }}>
+              <div style={{ fontSize: 13, fontWeight: 800, color: "#2d7a4f", marginBottom: 12 }}>💾 SAUVEGARDE DES DONNÉES</div>
+              <p style={{ fontSize: 13, color: "#7a6a50", marginBottom: 14, lineHeight: 1.6 }}>
+                Exportez régulièrement vos données vers un fichier que vous pouvez enregistrer sur clé USB, envoyer par email ou stocker sur Google Drive.
+              </p>
+              <button onClick={exporterDonnees} style={{
+                width: "100%", padding: "11px 0", background: "#2d7a4f", color: "#fff",
+                border: "none", borderRadius: 10, fontSize: 14, fontWeight: 700, cursor: "pointer", marginBottom: 10,
+              }}>⬇️ Exporter les données (fichier .json)</button>
+
+              <div style={{ fontSize: 12, color: "#7a6a50", marginBottom: 8, fontWeight: 700 }}>RESTAURER UNE SAUVEGARDE</div>
+              <label style={{
+                display: "block", width: "100%", padding: "10px 0", background: "#faf7f2",
+                border: "2px dashed #2d7a4f", borderRadius: 10, fontSize: 13,
+                fontWeight: 700, color: "#2d7a4f", cursor: "pointer", textAlign: "center", boxSizing: "border-box",
+              }}>
+                ⬆️ Importer un fichier .json
+                <input type="file" accept=".json" onChange={importerDonnees} style={{ display: "none" }} />
+              </label>
+              <p style={{ fontSize: 11, color: "#b5a88a", marginTop: 6 }}>⚠️ L'import remplace toutes les données actuelles.</p>
+            </div>
+
+            {/* Section mot de passe */}
+            <div style={{ background: "#fdf5d3", borderRadius: 12, padding: 18 }}>
+              <div style={{ fontSize: 13, fontWeight: 800, color: "#b8960c", marginBottom: 12 }}>🔐 CHANGER LE MOT DE PASSE</div>
+              <div style={{ marginBottom: 10 }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "#7a6a50", marginBottom: 5 }}>NOUVEAU MOT DE PASSE</div>
+                <input type="password" value={newPwd} onChange={e => { setNewPwd(e.target.value); setPwdMsg(""); }}
+                  placeholder="Minimum 4 caractères"
+                  style={{ width: "100%", padding: "10px 12px", border: "1.5px solid #e8e0d0", borderRadius: 8, fontSize: 14, outline: "none", boxSizing: "border-box", background: "#faf7f2" }} />
+              </div>
+              <div style={{ marginBottom: 10 }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "#7a6a50", marginBottom: 5 }}>CONFIRMER LE MOT DE PASSE</div>
+                <input type="password" value={newPwd2} onChange={e => { setNewPwd2(e.target.value); setPwdMsg(""); }}
+                  placeholder="Répéter le mot de passe"
+                  style={{ width: "100%", padding: "10px 12px", border: "1.5px solid #e8e0d0", borderRadius: 8, fontSize: 14, outline: "none", boxSizing: "border-box", background: "#faf7f2" }} />
+              </div>
+              {pwdMsg && <div style={{ fontSize: 13, marginBottom: 8, color: pwdMsg.startsWith("✅") ? "#2d7a4f" : "#b53a2f", fontWeight: 700 }}>{pwdMsg}</div>}
+              <button onClick={changerMotDePasse} style={{
+                width: "100%", padding: "11px 0", background: "#b8960c", color: "#fff",
+                border: "none", borderRadius: 10, fontSize: 14, fontWeight: 700, cursor: "pointer",
+              }}>🔐 Enregistrer le nouveau mot de passe</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+
+    // ═══════════════════════════════════════════════════════
+    // ÉCRAN DE CONNEXION
+    // ═══════════════════════════════════════════════════════
+    const MOT_DE_PASSE = "avec2025"; // Mot de passe par défaut
+
+    const Login = ({ onLogin }) => {
+      const [pwd, setPwd] = React.useState("");
+      const [erreur, setErreur] = React.useState(false);
+      const [visible, setVisible] = React.useState(false);
+
+      const tenter = () => {
+        if (pwd === (localStorage.getItem("avec_pwd") || MOT_DE_PASSE)) {
+          setErreur(false);
+          onLogin();
+        } else {
+          setErreur(true);
+          setPwd("");
+        }
+      };
+
+      return (
+        <div style={{
+          minHeight: "100vh", background: "#faf7f2",
+          display: "flex", alignItems: "center", justifyContent: "center", padding: 20,
+        }}>
+          <div style={{
+            background: "#fff", borderRadius: 20, padding: "40px 36px",
+            width: "100%", maxWidth: 380, boxShadow: "0 8px 40px #0001",
+            border: "1px solid #e8e0d0", textAlign: "center",
+          }}>
+            <div style={{
+              width: 60, height: 60, background: "#c8791a", borderRadius: 14,
+              display: "flex", alignItems: "center", justifyContent: "center",
+              margin: "0 auto 20px", fontSize: 22, fontWeight: 900, color: "#fff",
+              fontFamily: "'Playfair Display', serif",
+            }}>AV</div>
+            <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: 22, color: "#1a1208", marginBottom: 6 }}>A.V.E.C</h2>
+            <p style={{ color: "#7a6a50", fontSize: 13, marginBottom: 28 }}>Association Villageoise d'Épargne et de Crédit</p>
+
+            <div style={{ textAlign: "left", marginBottom: 6 }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: "#7a6a50", letterSpacing: 1, marginBottom: 6 }}>MOT DE PASSE</div>
+              <div style={{ position: "relative" }}>
+                <input
+                  type={visible ? "text" : "password"}
+                  value={pwd}
+                  onChange={e => { setPwd(e.target.value); setErreur(false); }}
+                  onKeyDown={e => e.key === "Enter" && tenter()}
+                  placeholder="Saisir le mot de passe"
+                  style={{
+                    width: "100%", padding: "11px 44px 11px 14px",
+                    border: `2px solid ${erreur ? "#b53a2f" : "#e8e0d0"}`,
+                    borderRadius: 10, fontSize: 15, outline: "none",
+                    background: "#faf7f2", color: "#1a1208", boxSizing: "border-box",
+                  }}
+                  autoFocus
+                />
+                <button onClick={() => setVisible(v => !v)} style={{
+                  position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)",
+                  background: "none", border: "none", cursor: "pointer", fontSize: 16, color: "#b5a88a",
+                }}>{visible ? "🙈" : "👁"}</button>
+              </div>
+              {erreur && <div style={{ color: "#b53a2f", fontSize: 12, marginTop: 5 }}>❌ Mot de passe incorrect</div>}
+            </div>
+
+            <button onClick={tenter} style={{
+              width: "100%", marginTop: 18, padding: "12px 0",
+              background: "#c8791a", color: "#fff", border: "none",
+              borderRadius: 10, fontSize: 15, fontWeight: 700, cursor: "pointer",
+            }}>🔓 Entrer</button>
+
+            <p style={{ color: "#b5a88a", fontSize: 11, marginTop: 20 }}>
+              Mot de passe par défaut : <strong>avec2025</strong><br/>
+              (modifiable dans Paramètres)
+            </p>
+          </div>
+        </div>
+      );
+    };
+
+    // ═══════════════════════════════════════════════════════
+    // WRAPPER AVEC LOGIN
+    // ═══════════════════════════════════════════════════════
+    const AppWrapper = () => {
+      const [connecte, setConnecte] = React.useState(false);
+
+      // Vérifier si session active (30 min)
+      React.useEffect(() => {
+        const t = localStorage.getItem("avec_session");
+        if (t && Date.now() - Number(t) < 30 * 60 * 1000) setConnecte(true);
+      }, []);
+
+      const onLogin = () => {
+        localStorage.setItem("avec_session", Date.now().toString());
+        setConnecte(true);
+      };
+
+      const onLogout = () => {
+        localStorage.removeItem("avec_session");
+        setConnecte(false);
+      };
+
+      if (!connecte) return <Login onLogin={onLogin} />;
+      return <App onLogout={onLogout} />;
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<AppWrapper />);
+  </script>
+</body>
+</html>
