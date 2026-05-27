@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>A.V.E.C — Épargne & Crédit Villageois</title>
+  <title>AWANE — Groupe d'Épargne et de Crédit</title>
   <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
@@ -61,40 +61,90 @@ const moisDiff = (debut, fin) => {
 };
 
 /* ═══════════════════════════════════════════════════════════════
-   DONNÉES INITIALES
+   DONNÉES INITIALES — ASSOCIATION AWANE (2026)
 ═══════════════════════════════════════════════════════════════ */
 const MEMBRES_INIT = [
-  { id: "m1", nom: "Amadou Kouyaté", telephone: "77 111 22 33", dateAdhesion: "2025-01-06", actif: true, role: "president" },
-  { id: "m2", nom: "Mariama Balde", telephone: "78 222 33 44", dateAdhesion: "2025-01-06", actif: true, role: "secretaire" },
-  { id: "m3", nom: "Ibrahima Diallo", telephone: "76 333 44 55", dateAdhesion: "2025-01-06", actif: true, role: "tresorier" },
-  { id: "m4", nom: "Fatoumata Sow", telephone: "70 444 55 66", dateAdhesion: "2025-01-06", actif: true, role: "membre" },
-  { id: "m5", nom: "Ousmane Barry", telephone: "77 555 66 77", dateAdhesion: "2025-01-06", actif: true, role: "membre" },
+  { id: "m01", nom: "KPAGBI Désirée Hortense", telephone: "07 07 57 37 56", dateAdhesion: "2017-02-01", actif: true, role: "tresorier" },
+  { id: "m02", nom: "WONGUI Jonas", telephone: "07 08 31 53 58", dateAdhesion: "2017-02-01", actif: true, role: "president" },
+  { id: "m03", nom: "SERY Dogouré Rachelle", telephone: "01 70 11 42 08", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m04", nom: "LEGRE Dénise", telephone: "07 57 80 80 77", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m05", nom: "BOTTE D. Jeanne G.", telephone: "07 48 45 63 58", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m06", nom: "KRIWA Albertine", telephone: "", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m07", nom: "GOGO Linda", telephone: "07 49 76 29 04", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m08", nom: "DAGO Prisca", telephone: "", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m09", nom: "BAYLLY Nadège", telephone: "", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m10", nom: "YEO Aminata", telephone: "", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m11", nom: "GNAZOA Thérèse", telephone: "01 72 01 90 76", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m12", nom: "BALOU W. Pamela", telephone: "", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m13", nom: "ADOU Patricia", telephone: "07 58 86 77 10", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m14", nom: "KONAN Nathalie", telephone: "01 42 58 82 55", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m15", nom: "TRAORE Maimouna", telephone: "05 06 56 97 99", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m16", nom: "BOUAKE Joséphine", telephone: "05 55 66 84 63", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m17", nom: "DAMAHOU Henriette", telephone: "05 05 98 42 20", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m18", nom: "COULIBALY Caroline", telephone: "05 54 57 85 93", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m19", nom: "GODO André", telephone: "07 07 80 85 33", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m20", nom: "ZAGBA Jeannette", telephone: "", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m21", nom: "TADE Alexise", telephone: "05 64 47 48 37", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m22", nom: "BALOU Cendrine", telephone: "", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m23", nom: "GBLI Cathérine", telephone: "", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m24", nom: "OUEDRAOGO Claver", telephone: "07 07 34 11 36", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m25", nom: "AKISSI Cécile", telephone: "07 11 52 88 82", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m26", nom: "COULIBALY Akissi", telephone: "", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m27", nom: "KOGUI D. Agnès", telephone: "", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m28", nom: "DOUDOUA Christeille", telephone: "07 03 98 87 82", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m29", nom: "ESSAN Albertine", telephone: "07 58 20 02 43", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m30", nom: "BOUABRE Valérie", telephone: "07 49 32 64 22", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m31", nom: "KOGUI Nina", telephone: "07 49 10 10 60", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m32", nom: "ZAGBA Aimée", telephone: "07 57 58 80 94", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m33", nom: "GBOGBO K. Noelle", telephone: "07 89 21 89 46", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m34", nom: "DOUTY Lazare", telephone: "07 07 85 41 94", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m35", nom: "HANGA Cécile", telephone: "07 08 00 30 27", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m36", nom: "KIPRE Jeannette", telephone: "", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m37", nom: "GUEDE Léa", telephone: "", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m38", nom: "MAIGA Sita", telephone: "", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m39", nom: "BOTE Natacha", telephone: "", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m40", nom: "SERY Adéline", telephone: "", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m41", nom: "BALOU Zadi Cyrille", telephone: "", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m42", nom: "KOGUI Mariette", telephone: "", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m43", nom: "KIPRE Stéphanie", telephone: "", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m44", nom: "OLY Kevine", telephone: "", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
+  { id: "m45", nom: "TEIGBA Synphora", telephone: "07 06 04 92 80", dateAdhesion: "2017-02-01", actif: true, role: "membre" },
 ];
 
+// Génère les présences/cotisations/solidarité pour une séance
+// Tous présents par défaut, cotisation = 0 (à saisir individuellement plus tard)
+const mkSeance = (id, num, date, notes = "") => {
+  const presences = {}, cotisations = {}, solidarite = {};
+  MEMBRES_INIT.forEach(m => { presences[m.id] = true; cotisations[m.id] = 0; solidarite[m.id] = true; });
+  return { id, numero: num, date, lieu: "Domicile du Président", presences, cotisations, solidarite, notes,
+    totalEpargne: 0, totalSolidarite: 0 };
+};
+
+// Séances avec totaux globaux — cotisations individuelles à saisir plus tard
 const REUNIONS_INIT = [
-  {
-    id: "r1", numero: 1, date: "2025-01-06", lieu: "Domicile Amadou",
-    presences: { m1: true, m2: true, m3: true, m4: true, m5: false },
-    cotisations: { m1: 5000, m2: 3000, m3: 5000, m4: 2000, m5: 0 },
-    solidarite: { m1: true, m2: true, m3: true, m4: true, m5: false },
-    notes: "1ère réunion de l'année.",
-  },
-  {
-    id: "r2", numero: 2, date: "2025-01-13", lieu: "Domicile Mariama",
-    presences: { m1: true, m2: true, m3: false, m4: true, m5: true },
-    cotisations: { m1: 5000, m2: 3000, m3: 0, m4: 2000, m5: 1000 },
-    solidarite: { m1: true, m2: true, m3: false, m4: true, m5: true },
-    notes: "",
-  },
+  { ...mkSeance("r01", 1,  "2026-01-07"), totalEpargne: 140000, totalSolidarite: 25400, notes: "1ère séance 2026" },
+  { ...mkSeance("r02", 2,  "2026-01-14"), totalEpargne: 258400, totalSolidarite: 15850 },
+  { ...mkSeance("r03", 3,  "2026-01-21"), totalEpargne: 113000, totalSolidarite: 2300 },
+  { ...mkSeance("r04", 4,  "2026-01-28"), totalEpargne: 217500, totalSolidarite: 5000 },
+  { ...mkSeance("r05", 5,  "2026-02-04"), totalEpargne: 263850, totalSolidarite: 7200, notes: "Sortie 18 000 F pour carnets" },
+  { ...mkSeance("r06", 6,  "2026-02-11"), totalEpargne: 152500, totalSolidarite: 5200 },
+  { ...mkSeance("r07", 7,  "2026-02-18"), totalEpargne: 197100, totalSolidarite: 10300 },
+  { ...mkSeance("r08", 8,  "2026-02-25"), totalEpargne: 267700,  totalSolidarite: 3450 },
+  { ...mkSeance("r09", 9,  "2026-03-04"), totalEpargne: 226000,  totalSolidarite: 12000 },
+  { ...mkSeance("r10", 10, "2026-03-11"), totalEpargne: 163700,  totalSolidarite: 2400 },
+  { ...mkSeance("r11", 11, "2026-03-18"), totalEpargne: 220900,  totalSolidarite: 6000, notes: "Sortie 5 000 F solidarité — aide Alexise (accouchement)" },
+  { ...mkSeance("r12", 12, "2026-03-25"), totalEpargne: 222700,  totalSolidarite: 4800, notes: "Sortie 3 000 F registre + 3 000 F autre dépense" },
+  { ...mkSeance("r13", 13, "2026-04-01"), totalEpargne: 222000,  totalSolidarite: 5200 },
+  { ...mkSeance("r14", 14, "2026-04-08"), totalEpargne: 167800,  totalSolidarite: 3700 },
+  { ...mkSeance("r15", 15, "2026-04-15"), totalEpargne: 220350,  totalSolidarite: 4100 },
+  { ...mkSeance("r16", 16, "2026-04-22"), totalEpargne: 432700,  totalSolidarite: 4300 },
+  { ...mkSeance("r17", 17, "2026-04-29"), totalEpargne: 121800,  totalSolidarite: 1500 },
+  { ...mkSeance("r18", 18, "2026-05-06"), totalEpargne: 149450,  totalSolidarite: 4000 },
+  { ...mkSeance("r19", 19, "2026-05-13"), totalEpargne: 185900,  totalSolidarite: 2100 },
+  { ...mkSeance("r20", 20, "2026-05-20"), totalEpargne: 29100,   totalSolidarite: 1200 },
 ];
 
-const CREDITS_INIT = [
-  {
-    id: "c1", membreId: "m4", montant: 20000, dateDebut: "2025-01-10",
-    dateFin: null, rembourse: false,
-    mensualites: [], // { date, capital, interets, total }
-  },
-];
+const CREDITS_INIT = [];
 
 /* ═══════════════════════════════════════════════════════════════
    PALETTE
@@ -306,11 +356,17 @@ const Dashboard = ({ membres, reunions, credits }) => {
   const nbSeances = reunions.length;
   const membresActifs = membres.filter(m => m.actif);
 
-  // Calculs globaux
-  const totalEpargne = reunions.reduce((s, r) =>
-    s + Object.values(r.cotisations).reduce((a, v) => a + v, 0), 0);
-  const totalSolidarite = reunions.reduce((s, r) =>
-    s + Object.values(r.solidarite).filter(Boolean).length * COTISATION_SOLIDARITE, 0);
+  // Calculs globaux — utilise totalEpargne/totalSolidarite si cotisations individuelles non saisies
+  const getCotisationReunion = (r) => {
+    const indiv = Object.values(r.cotisations).reduce((a, v) => a + v, 0);
+    return indiv > 0 ? indiv : (r.totalEpargne || 0);
+  };
+  const getSolidariteReunion = (r) => {
+    const indiv = Object.values(r.solidarite).filter(Boolean).length * COTISATION_SOLIDARITE;
+    return indiv > 0 ? indiv : (r.totalSolidarite || 0);
+  };
+  const totalEpargne = reunions.reduce((s, r) => s + getCotisationReunion(r), 0);
+  const totalSolidarite = reunions.reduce((s, r) => s + getSolidariteReunion(r), 0);
   const totalAmendes = reunions.reduce((s, r) =>
     s + Object.values(r.presences).filter(v => !v).length * AMENDE_ABSENCE, 0);
 
@@ -346,9 +402,9 @@ const Dashboard = ({ membres, reunions, credits }) => {
   return (
     <div>
       <div style={{ marginBottom: 28 }}>
-        <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: 26, color: C.text }}>A.V.E.C — Tableau de bord</h2>
+        <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: 26, color: C.text }}>AWANE — Tableau de bord</h2>
         <p style={{ color: C.textSub, marginTop: 4 }}>
-          Association Villageoise d'Épargne et de Crédit · {nbSeances} séance{nbSeances > 1 ? "s" : ""} tenue{nbSeances > 1 ? "s" : ""}
+          Groupe d'Épargne et de Crédit · Créé le 1er février 2017 · {nbSeances} séance{nbSeances > 1 ? "s" : ""} tenue{nbSeances > 1 ? "s" : ""} en 2026
           {derniereR ? ` · Dernière : ${fmtD(derniereR.date)}` : ""}
         </p>
       </div>
@@ -396,16 +452,20 @@ const Dashboard = ({ membres, reunions, credits }) => {
             <div>Séances restantes : <strong style={{ color: C.text }}>{52 - nbSeances}</strong></div>
           </div>
           <Divider />
+          <div style={{ fontSize: 12, color: C.gold, fontWeight: 800, letterSpacing: 0.5, marginBottom: 6 }}>DIVIDENDE (partagé entre membres)</div>
           <div style={{ fontSize: 13, color: C.textSub, lineHeight: 1.9 }}>
-            <div>Intérêts crédits perçus : <strong style={{ color: C.gold }}>{fmtF(totalInterets)}</strong></div>
-            <div>Amendes collectées : <strong style={{ color: C.red }}>{fmtF(totalAmendes)}</strong></div>
+            <div>Intérêts crédits : <strong style={{ color: C.gold }}>{fmtF(totalInterets)}</strong></div>
+            <div style={{ fontSize: 11, color: C.muted }}>÷ {membresActifs.length} membres = <strong style={{ color: C.gold }}>{fmtF(membresActifs.length > 0 ? totalInterets / membresActifs.length : 0)}</strong>/membre</div>
           </div>
           <Divider />
-          <div style={{ background: C.accentLight, borderRadius: 10, padding: 12, textAlign: "center" }}>
-            <Lbl color={C.accent}>Bénéfices à partager</Lbl>
-            <div style={{ fontSize: 22, fontWeight: 800, color: C.accent, marginTop: 4, fontFamily: "'Playfair Display', serif" }}>
-              {fmtF(totalInterets + totalAmendes)}
-            </div>
+          <div style={{ fontSize: 12, color: C.blue, fontWeight: 800, letterSpacing: 0.5, marginBottom: 6 }}>FONDS COMMUN (solidarité & fête)</div>
+          <div style={{ fontSize: 13, color: C.textSub, lineHeight: 1.9 }}>
+            <div>Caisse solidarité : <strong style={{ color: C.blue }}>{fmtF(totalSolidarite)}</strong></div>
+            <div>Amendes absences : <strong style={{ color: C.red }}>{fmtF(totalAmendes)}</strong></div>
+          </div>
+          <div style={{ background: C.blueLight, borderRadius: 10, padding: 10, marginTop: 8, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <span style={{ fontSize: 12, color: C.blue, fontWeight: 700 }}>Total fonds commun</span>
+            <span style={{ fontSize: 16, fontWeight: 900, color: C.blue, fontFamily: "'Playfair Display', serif" }}>{fmtF(totalSolidarite + totalAmendes)}</span>
           </div>
         </div>
       </div>
@@ -428,12 +488,12 @@ const Seances = ({ reunions, setReunions, membres }) => {
 
   const initForm = (r = null) => {
     if (r) {
-      setForm({ date: r.date, notes: r.notes, presences: { ...r.presences }, cotisations: { ...r.cotisations }, solidarite: { ...r.solidarite } });
+      setForm({ date: r.date, notes: r.notes, presences: { ...r.presences }, cotisations: { ...r.cotisations }, solidarite: { ...r.solidarite }, totalEpargne: r.totalEpargne || 0, totalSolidarite: r.totalSolidarite || 0 });
       setEditing(r.id);
     } else {
       const presences = {}, cotisations = {}, solidarite = {};
       membresActifs.forEach(m => { presences[m.id] = false; cotisations[m.id] = 0; solidarite[m.id] = false; });
-      setForm({ date: today(), notes: "", presences, cotisations, solidarite });
+      setForm({ date: today(), notes: "", presences, cotisations, solidarite, totalEpargne: 0, totalSolidarite: 0 });
       setEditing(null);
     }
     setShowModal(true);
@@ -474,7 +534,9 @@ const Seances = ({ reunions, setReunions, membres }) => {
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         {sorted.map(r => {
           const nbP = Object.values(r.presences).filter(Boolean).length;
-          const totalCot = Object.values(r.cotisations).reduce((a, v) => a + v, 0);
+          const totalCotIndiv = Object.values(r.cotisations).reduce((a, v) => a + v, 0);
+          const totalCot = totalCotIndiv > 0 ? totalCotIndiv : (r.totalEpargne || 0);
+          const totalSol = Object.values(r.solidarite).filter(Boolean).length * COTISATION_SOLIDARITE || (r.totalSolidarite || 0);
           const nbAbs = membresActifs.length - nbP;
           return (
             <div key={r.id} onClick={() => setShowDetail(r)}
@@ -495,7 +557,8 @@ const Seances = ({ reunions, setReunions, membres }) => {
               <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
                 <div style={{ textAlign: "right" }}>
                   <div style={{ fontWeight: 800, color: C.green, fontSize: 16 }}>{fmtF(totalCot)}</div>
-                  <div style={{ fontSize: 11, color: C.muted }}>cotisations</div>
+                  <div style={{ fontSize: 11, color: C.muted }}>{totalCotIndiv > 0 ? "cotisations" : "total global"}</div>
+                  {totalCotIndiv === 0 && <div style={{ fontSize: 10, background: C.goldLight, color: C.gold, borderRadius: 4, padding: "1px 6px", fontWeight: 700 }}>détails à saisir</div>}
                 </div>
                 <Btn small variant="ghost" onClick={e => { e.stopPropagation(); initForm(r); }}>Modifier</Btn>
                 <Btn small variant="danger" onClick={e => { e.stopPropagation(); if (window.confirm("Supprimer ?")) setReunions(rs => rs.filter(x => x.id !== r.id)); }}>✕</Btn>
@@ -555,6 +618,24 @@ const Seances = ({ reunions, setReunions, membres }) => {
               <div style={{ marginBottom: 5 }}><Lbl>Lieu</Lbl></div>
               <div style={{ ...inp, background: C.border, color: C.textSub }}>📍 Domicile du Président</div>
             </div>
+          </div>
+
+          {/* Totaux globaux */}
+          <div style={{ background: C.goldLight, border: `1px solid ${C.gold}44`, borderRadius: 12, padding: 14, marginBottom: 14 }}>
+            <div style={{ fontSize: 12, fontWeight: 800, color: C.gold, marginBottom: 10 }}>📒 TOTAUX GLOBAUX DE LA SÉANCE (si détails individuels non encore saisis)</div>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+              <div style={{ flex: 1, minWidth: 160 }}>
+                <div style={{ fontSize: 11, color: C.gold, fontWeight: 700, marginBottom: 5 }}>TOTAL ÉPARGNE (F)</div>
+                <input type="number" value={form.totalEpargne || ""} onChange={e => setForm(f => ({ ...f, totalEpargne: Number(e.target.value) }))}
+                  placeholder="Ex: 140000" style={{ ...inp, fontSize: 16, fontWeight: 700, color: C.green, borderColor: form.totalEpargne > 0 ? C.green : C.border }} />
+              </div>
+              <div style={{ flex: 1, minWidth: 160 }}>
+                <div style={{ fontSize: 11, color: C.gold, fontWeight: 700, marginBottom: 5 }}>TOTAL SOLIDARITÉ (F)</div>
+                <input type="number" value={form.totalSolidarite || ""} onChange={e => setForm(f => ({ ...f, totalSolidarite: Number(e.target.value) }))}
+                  placeholder="Ex: 25400" style={{ ...inp, fontSize: 16, fontWeight: 700, color: C.blue, borderColor: form.totalSolidarite > 0 ? C.blue : C.border }} />
+              </div>
+            </div>
+            <div style={{ fontSize: 11, color: C.gold, marginTop: 8 }}>⚠️ Ces montants seront remplacés automatiquement quand les cotisations individuelles seront saisies ci-dessous.</div>
           </div>
 
           {/* Résumé dynamique */}
@@ -1011,49 +1092,66 @@ const Credits = ({ credits, setCredits, membres }) => {
 ═══════════════════════════════════════════════════════════════ */
 const Cloture = ({ membres, reunions, credits }) => {
   const membresActifs = membres.filter(m => m.actif);
-  const totalEpargne = reunions.reduce((s, r) => Object.values(r.cotisations).reduce((a, v) => a + v, 0) + s, 0);
+  const getCotR = (r) => { const i = Object.values(r.cotisations).reduce((a,v)=>a+v,0); return i>0?i:(r.totalEpargne||0); };
+  const getSolR = (r) => { const i = Object.values(r.solidarite).filter(Boolean).length*COTISATION_SOLIDARITE; return i>0?i:(r.totalSolidarite||0); };
+  const totalEpargne = reunions.reduce((s, r) => getCotR(r) + s, 0);
   const totalAmendes = reunions.reduce((s, r) => Object.values(r.presences).filter(v => !v).length * AMENDE_ABSENCE + s, 0);
-  // Intérêts = tous les crédits (remboursés + en cours), car ils s'accumulent
+  const totalSolidarite = reunions.reduce((s, r) => getSolR(r) + s, 0);
+
+  // Intérêts des crédits → dividende partagé entre les membres
   const totalInterets = credits.reduce((s, c) => {
-    // Crédit remboursé → intérêts figés au nombre de mois réels
     if (c.rembourse && c.interetsFiges != null) return s + c.interetsFiges;
-    // Crédit en cours → intérêts projetés jusqu'à décembre de l'année du crédit
     const mois = moisDiff(c.dateDebut, null);
     return s + c.montant * TAUX_INTERET_CREDIT * mois;
   }, 0);
-  const totalBenefices = totalAmendes + totalInterets;
-  const partParMembre = membresActifs.length > 0 ? totalBenefices / membresActifs.length : 0;
+
+  // ─── Ce que chaque membre reçoit à la clôture ───
+  // Épargne personnelle + dividende (sa part des intérêts de crédits)
+  const dividendeParMembre = membresActifs.length > 0 ? totalInterets / membresActifs.length : 0;
+
+  // ─── Fonds commun (NE fait PAS partie du dividende individuel) ───
+  // Amendes + Caisse solidarité → sert pour le deuil et le repas collectif
+  const fondsCommun = totalAmendes + totalSolidarite;
 
   return (
     <div>
       <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: 24, color: C.text, marginBottom: 8 }}>Clôture & Bilan annuel</h2>
-      <p style={{ color: C.textSub, fontSize: 13, marginBottom: 24 }}>En fin d'année, chaque membre récupère son épargne + sa part des bénéfices (intérêts crédits + amendes).</p>
+      <p style={{ color: C.textSub, fontSize: 13, marginBottom: 24 }}>
+        À la clôture, chaque membre reçoit son épargne + sa part du dividende (intérêts des crédits).
+        Les amendes et la caisse de solidarité forment un fonds commun géré séparément.
+      </p>
 
-      <div style={{ display: "flex", gap: 14, flexWrap: "wrap", marginBottom: 24 }}>
-        {[
-          { l: "Total épargne collectée", v: totalEpargne, c: C.green, bg: C.greenLight },
-          { l: "Amendes (absences)", v: totalAmendes, c: C.red, bg: C.redLight },
-          { l: "Intérêts sur crédits (projetés)", v: totalInterets, c: C.gold, bg: C.goldLight },
-          { l: "Bénéfices à partager", v: totalBenefices, c: C.accent, bg: C.accentLight },
-        ].map(x => (
-          <div key={x.l} style={{ flex: 1, minWidth: 160, background: x.bg, border: `1px solid ${x.c}33`, borderRadius: 12, padding: "14px 18px" }}>
-            <Lbl color={x.c}>{x.l}</Lbl>
-            <div style={{ fontSize: 22, fontWeight: 800, color: x.c, marginTop: 6, fontFamily: "'Playfair Display', serif" }}>{fmtF(x.v)}</div>
+      {/* Bloc 1 : Épargne & Dividende (ce que les membres reçoivent) */}
+      <div style={{ background: C.surface, border: `2px solid ${C.green}44`, borderRadius: 14, padding: 20, marginBottom: 18 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
+          <div style={{ background: C.greenLight, borderRadius: 8, padding: "4px 12px" }}>
+            <span style={{ fontSize: 12, fontWeight: 800, color: C.green, letterSpacing: 0.5 }}>💰 PARTAGE INDIVIDUEL — Ce que chaque membre reçoit</span>
           </div>
-        ))}
-      </div>
+        </div>
+        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 18 }}>
+          {[
+            { l: "Total épargne collectée", v: totalEpargne, c: C.green, bg: C.greenLight, sub: "Remboursée intégralement" },
+            { l: "Intérêts des crédits", v: totalInterets, c: C.gold, bg: C.goldLight, sub: "Divisés entre les membres" },
+            { l: "Dividende / membre", v: dividendeParMembre, c: C.accent, bg: C.accentLight, sub: `${membresActifs.length} membres actifs` },
+          ].map(x => (
+            <div key={x.l} style={{ flex: 1, minWidth: 150, background: x.bg, border: `1px solid ${x.c}33`, borderRadius: 12, padding: "14px 18px" }}>
+              <Lbl color={x.c}>{x.l}</Lbl>
+              <div style={{ fontSize: 20, fontWeight: 800, color: x.c, marginTop: 6, fontFamily: "'Playfair Display', serif" }}>{fmtF(x.v)}</div>
+              {x.sub && <div style={{ fontSize: 11, color: x.c, opacity: 0.7, marginTop: 3 }}>{x.sub}</div>}
+            </div>
+          ))}
+        </div>
 
-      <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: 20, marginBottom: 24 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16, flexWrap: "wrap", gap: 10 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, flexWrap: "wrap", gap: 10 }}>
           <Lbl>Récapitulatif par membre</Lbl>
-          <div style={{ background: C.accentLight, borderRadius: 8, padding: "6px 14px", fontSize: 13, color: C.accent, fontWeight: 700 }}>
-            Part de bénéfices/membre : {fmtF(partParMembre)}
+          <div style={{ background: C.goldLight, borderRadius: 8, padding: "6px 14px", fontSize: 13, color: C.gold, fontWeight: 700 }}>
+            Dividende / membre : {fmtF(dividendeParMembre)}
           </div>
         </div>
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
           <thead>
             <tr style={{ background: C.accentLight }}>
-              {["Membre", "Épargne personnelle", "+ Part bénéfices", "= À recevoir", "Absences"].map(h => (
+              {["Membre", "Épargne personnelle", "+ Dividende (intérêts)", "= Total à recevoir", "Absences"].map(h => (
                 <th key={h} style={{ padding: "9px 12px", textAlign: "left", color: C.accent, fontWeight: 700 }}>{h}</th>
               ))}
             </tr>
@@ -1062,12 +1160,12 @@ const Cloture = ({ membres, reunions, credits }) => {
             {membresActifs.map((m, i) => {
               const epargne = reunions.reduce((s, r) => s + (r.cotisations[m.id] || 0), 0);
               const absences = reunions.filter(r => !r.presences[m.id]).length;
-              const aRecevoir = epargne + partParMembre;
+              const aRecevoir = epargne + dividendeParMembre;
               return (
                 <tr key={m.id} style={{ background: i % 2 === 0 ? C.bg : C.surface }}>
                   <td style={{ padding: "10px 12px", fontWeight: 700, color: C.text }}>{m.nom}</td>
                   <td style={{ padding: "10px 12px", color: C.green, fontWeight: 600 }}>{fmtF(epargne)}</td>
-                  <td style={{ padding: "10px 12px", color: C.accent, fontWeight: 600 }}>+ {fmtF(partParMembre)}</td>
+                  <td style={{ padding: "10px 12px", color: C.gold, fontWeight: 600 }}>+ {fmtF(dividendeParMembre)}</td>
                   <td style={{ padding: "10px 12px" }}>
                     <span style={{ background: C.greenLight, color: C.green, borderRadius: 8, padding: "4px 12px", fontWeight: 800, fontSize: 14 }}>{fmtF(aRecevoir)}</span>
                   </td>
@@ -1082,20 +1180,82 @@ const Cloture = ({ membres, reunions, credits }) => {
             <tr style={{ background: C.accentLight, fontWeight: 800 }}>
               <td style={{ padding: "10px 12px", color: C.accent }}>TOTAL</td>
               <td style={{ padding: "10px 12px", color: C.green }}>{fmtF(totalEpargne)}</td>
-              <td style={{ padding: "10px 12px", color: C.accent }}>{fmtF(totalBenefices)}</td>
-              <td style={{ padding: "10px 12px", color: C.green, fontSize: 16 }}>{fmtF(totalEpargne + totalBenefices)}</td>
+              <td style={{ padding: "10px 12px", color: C.gold }}>{fmtF(totalInterets)}</td>
+              <td style={{ padding: "10px 12px", color: C.green, fontSize: 16 }}>{fmtF(totalEpargne + totalInterets)}</td>
               <td />
             </tr>
           </tfoot>
         </table>
       </div>
 
-      <div style={{ background: C.goldLight, border: `1px solid ${C.gold}44`, borderRadius: 12, padding: 18, fontSize: 14, color: C.text, lineHeight: 1.8 }}>
+      {/* Bloc 2 : Fonds Commun (séparé — pas distribué individuellement) */}
+      <div style={{ background: C.surface, border: `2px solid ${C.blue}44`, borderRadius: 14, padding: 20, marginBottom: 18 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
+          <div style={{ background: C.blueLight, borderRadius: 8, padding: "4px 12px" }}>
+            <span style={{ fontSize: 12, fontWeight: 800, color: C.blue, letterSpacing: 0.5 }}>🤝 FONDS COMMUN — Géré collectivement par le bureau</span>
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
+          <div style={{ flex: 1, minWidth: 160, background: C.blueLight, border: `1px solid ${C.blue}33`, borderRadius: 12, padding: "14px 18px" }}>
+            <Lbl color={C.blue}>Caisse de solidarité</Lbl>
+            <div style={{ fontSize: 20, fontWeight: 800, color: C.blue, marginTop: 6, fontFamily: "'Playfair Display', serif" }}>{fmtF(totalSolidarite)}</div>
+            <div style={{ fontSize: 11, color: C.blue, opacity: 0.7, marginTop: 3 }}>100F × présences</div>
+          </div>
+          <div style={{ flex: 1, minWidth: 160, background: C.redLight, border: `1px solid ${C.red}33`, borderRadius: 12, padding: "14px 18px" }}>
+            <Lbl color={C.red}>Amendes d'absence</Lbl>
+            <div style={{ fontSize: 20, fontWeight: 800, color: C.red, marginTop: 6, fontFamily: "'Playfair Display', serif" }}>{fmtF(totalAmendes)}</div>
+            <div style={{ fontSize: 11, color: C.red, opacity: 0.7, marginTop: 3 }}>{fmtF(AMENDE_ABSENCE)} × absences</div>
+          </div>
+          <div style={{ flex: 1, minWidth: 160, background: "#e8eef8", border: `1px solid ${C.blue}44`, borderRadius: 12, padding: "14px 18px" }}>
+            <Lbl color={C.blue}>Total fonds commun</Lbl>
+            <div style={{ fontSize: 20, fontWeight: 800, color: C.blue, marginTop: 6, fontFamily: "'Playfair Display', serif" }}>{fmtF(fondsCommun)}</div>
+            <div style={{ fontSize: 11, color: C.blue, opacity: 0.7, marginTop: 3 }}>Solidarité + Amendes</div>
+          </div>
+        </div>
+
+        {/* Affectations possibles du fonds commun */}
+        <div style={{ background: C.bg, borderRadius: 12, padding: 16 }}>
+          <div style={{ fontSize: 12, fontWeight: 800, color: C.blue, letterSpacing: 0.5, marginBottom: 12 }}>AFFECTATION DU FONDS COMMUN</div>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <div style={{ flex: 1, minWidth: 200, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 10, padding: "12px 16px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                <span style={{ fontSize: 20 }}>🕊️</span>
+                <span style={{ fontWeight: 700, color: C.text, fontSize: 14 }}>Soutien au deuil</span>
+              </div>
+              <p style={{ fontSize: 12, color: C.textSub, lineHeight: 1.6 }}>
+                Aide financière accordée aux membres touchés par un décès dans leur famille, selon la décision du bureau.
+              </p>
+            </div>
+            <div style={{ flex: 1, minWidth: 200, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 10, padding: "12px 16px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                <span style={{ fontSize: 20 }}>🍽️</span>
+                <span style={{ fontWeight: 700, color: C.text, fontSize: 14 }}>Repas de clôture</span>
+              </div>
+              <p style={{ fontSize: 12, color: C.textSub, lineHeight: 1.6 }}>
+                Organisation du repas collectif de fin d'année après le partage des épargnes et dividendes.
+              </p>
+            </div>
+            <div style={{ flex: 1, minWidth: 200, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 10, padding: "12px 16px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                <span style={{ fontSize: 20 }}>📋</span>
+                <span style={{ fontWeight: 700, color: C.text, fontSize: 14 }}>Autres besoins</span>
+              </div>
+              <p style={{ fontSize: 12, color: C.textSub, lineHeight: 1.6 }}>
+                Toute autre dépense d'intérêt collectif validée en réunion par l'assemblée des membres.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Règles de clôture */}
+      <div style={{ background: C.goldLight, border: `1px solid ${C.gold}44`, borderRadius: 12, padding: 18, fontSize: 14, color: C.text, lineHeight: 1.9 }}>
         <strong style={{ color: C.gold }}>📋 Règles de clôture (selon le règlement A.V.E.C) :</strong><br />
         • Chaque membre récupère la <strong>totalité de son épargne</strong> déposée en cours d'année.<br />
-        • Les bénéfices (intérêts des crédits + amendes d'absence) sont <strong>partagés équitablement</strong> entre tous les membres.<br />
-        • La nouvelle année commence en <strong>janvier</strong>, les dépôts commencent en janvier jusqu'en décembre.<br />
-        • La caisse de solidarité est gérée <strong>séparément</strong> et sert aux membres en difficulté.
+        • Le <strong>dividende</strong> = les intérêts des crédits, divisés équitablement entre tous les membres actifs.<br />
+        • Les <strong>amendes</strong> et la <strong>caisse de solidarité</strong> forment un fonds commun géré par le bureau — elles ne font <em>pas</em> partie du dividende individuel.<br />
+        • Le fonds commun peut servir à aider les membres en deuil et à financer le repas de fin d'année.<br />
+        • La nouvelle année commence en <strong>janvier</strong> et les dépôts courent de janvier à décembre.
       </div>
     </div>
   );
@@ -1158,7 +1318,7 @@ function App({ onLogout }) {
   useEffect(() => {
     (async () => {
       try {
-        const r = await storage.get("avec_data_v2");
+        const r = await storage.get("awane_data_v1");
         if (r?.value) {
           const d = JSON.parse(r.value);
           if (d.membres) setMembres(d.membres);
@@ -1171,7 +1331,7 @@ function App({ onLogout }) {
 
   useEffect(() => {
     (async () => {
-      try { await storage.set("avec_data_v2", JSON.stringify({ membres, reunions, credits })); } catch (_) {}
+      try { await storage.set("awane_data_v1", JSON.stringify({ membres, reunions, credits })); } catch (_) {}
     })();
   }, [membres, reunions, credits]);
 
@@ -1190,10 +1350,10 @@ function App({ onLogout }) {
         {/* Header */}
         <header style={{ background: C.surface, borderBottom: `2px solid ${C.accent}`, padding: "0 24px", display: "flex", alignItems: "center", justifyContent: "space-between", height: 60, position: "sticky", top: 0, zIndex: 100 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <div style={{ width: 36, height: 36, background: C.accent, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Playfair Display', serif", fontWeight: 800, color: "#fff", fontSize: 14 }}>AV</div>
+            <div style={{ width: 36, height: 36, background: C.accent, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Playfair Display', serif", fontWeight: 800, color: "#fff", fontSize: 14 }}>AW</div>
             <div>
-              <div style={{ fontFamily: "'Playfair Display', serif", fontWeight: 800, fontSize: 16, color: C.text, lineHeight: 1 }}>A.V.E.C</div>
-              <div style={{ fontSize: 10, color: C.muted, fontWeight: 600, letterSpacing: 0.5 }}>ÉPARGNE & CRÉDIT VILLAGEOIS</div>
+              <div style={{ fontFamily: "'Playfair Display', serif", fontWeight: 800, fontSize: 16, color: C.text, lineHeight: 1 }}>AWANE</div>
+              <div style={{ fontSize: 10, color: C.muted, fontWeight: 600, letterSpacing: 0.5 }}>GROUPE D'ÉPARGNE ET DE CRÉDIT</div>
             </div>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
@@ -1343,9 +1503,9 @@ function App({ onLogout }) {
               display: "flex", alignItems: "center", justifyContent: "center",
               margin: "0 auto 20px", fontSize: 22, fontWeight: 900, color: "#fff",
               fontFamily: "'Playfair Display', serif",
-            }}>AV</div>
-            <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: 22, color: "#1a1208", marginBottom: 6 }}>A.V.E.C</h2>
-            <p style={{ color: "#7a6a50", fontSize: 13, marginBottom: 28 }}>Association Villageoise d'Épargne et de Crédit</p>
+            }}>AW</div>
+            <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: 22, color: "#1a1208", marginBottom: 6 }}>AWANE</h2>
+            <p style={{ color: "#7a6a50", fontSize: 13, marginBottom: 28 }}>Groupe d'Épargne et de Crédit</p>
 
             <div style={{ textAlign: "left", marginBottom: 6 }}>
               <div style={{ fontSize: 11, fontWeight: 700, color: "#7a6a50", letterSpacing: 1, marginBottom: 6 }}>MOT DE PASSE</div>
